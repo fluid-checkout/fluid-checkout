@@ -411,7 +411,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Send the active settings profile in usage tracking reports.
-* Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout.
+* Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
 
 = 5.0.0 - 2026-11-08 =
 
