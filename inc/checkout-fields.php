@@ -31,6 +31,10 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 	 * Initialize hooks.
 	 */
 	public function hooks() {
+		// Hidden state/country inputs are not labelable. Fix that association even when field-arg overrides are off.
+		add_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
+		add_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
+
 		// Bail if feature is not enabled
 		if( ! $this->is_feature_enabled() ) { return; }
 
@@ -69,6 +73,10 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 	 * Undo hooks.
 	 */
 	public function undo_hooks() {
+		// Hidden state/country label association
+		remove_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100 );
+		remove_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100 );
+
 		// Checkout fields args
 		remove_filter( 'woocommerce_billing_fields', array( $this, 'change_checkout_field_args' ), 100 );
 		remove_filter( 'woocommerce_shipping_fields', array( $this, 'change_checkout_field_args' ), 100 );
@@ -647,6 +655,142 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 		$args[ 'class' ] = $this->merge_form_field_class_args( $args[ 'class' ], $extra_classes );
 
 		return $args;
+	}
+
+
+
+	/**
+	 * Stop labels from pointing at a hidden state or country input.
+	 *
+	 * WooCommerce still prints `<label for="billing_state">` when the state list is empty,
+	 * and `<label for="billing_country">` when only one country is sold. The control is
+	 * `<input type="hidden">`, which is not a labelable element, so Chrome reports that
+	 * the label's `for` does not match a form control. The caption is kept as a span and
+	 * `address-i18n.js` restores a label when the state control becomes a text box or dropdown.
+	 *
+	 * @param   string  $field  Field HTML.
+	 * @param   string  $key    Field key.
+	 * @param   array   $args   Field arguments.
+	 * @param   mixed   $value  Field value.
+	 *
+	 * @return  string          Field HTML.
+	 */
+	public function fix_hidden_field_label_association( $field, $key, $args, $value ) {
+		// Bail if the field markup cannot be adjusted
+		if ( ! is_string( $field ) || '' === $field || ! is_array( $args ) ) { return $field; }
+
+		// Field id, falling back to the field key
+		$field_id = '';
+		if ( isset( $args['id'] ) && is_string( $args['id'] ) && '' !== $args['id'] ) {
+			$field_id = $args['id'];
+		}
+		elseif ( is_string( $key ) ) {
+			$field_id = $key;
+		}
+
+		// Bail if this field does not render its control as a hidden input
+		if ( '' === $field_id || ! $this->markup_has_hidden_input_with_id( $field, $field_id ) ) { return $field; }
+
+		$field = $this->replace_label_for_hidden_input( $field, $field_id );
+
+		// Keep the plain label so `address-i18n.js` can rebuild it when the control becomes visible again
+		$label_text = isset( $args['label'] ) ? trim( wp_strip_all_tags( (string) $args['label'] ) ) : '';
+		if ( '' !== $label_text && false === strpos( $field, 'data-fc-field-label=' ) ) {
+			$field = $this->add_hidden_field_label_data_attribute( $field, $field_id, $label_text );
+		}
+
+		return $field;
+	}
+
+	/**
+	 * Whether the field markup contains a hidden input with this id.
+	 *
+	 * @param   string  $field     Field HTML.
+	 * @param   string  $field_id  Control id.
+	 *
+	 * @return  bool
+	 */
+	public function markup_has_hidden_input_with_id( $field, $field_id ) {
+		if ( ! is_string( $field ) || ! preg_match_all( '/<input\b[^>]*>/i', $field, $inputs ) ) { return false; }
+
+		$id_pattern   = '/\bid=(["\'])' . preg_quote( $field_id, '/' ) . '\1/';
+		$type_pattern = '/\btype=(["\'])hidden\1/i';
+
+		foreach ( $inputs[0] as $input ) {
+			if ( preg_match( $id_pattern, $input ) && preg_match( $type_pattern, $input ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Replace a label that targets a hidden input with a non-label caption.
+	 *
+	 * @param   string  $field     Field HTML.
+	 * @param   string  $field_id  Control id.
+	 *
+	 * @return  string             Field HTML.
+	 */
+	public function replace_label_for_hidden_input( $field, $field_id ) {
+		$replaced = preg_replace_callback(
+			'/<label\b([^>]*)>(.*?)<\/label>/is',
+			function( $matches ) use ( $field_id ) {
+				$attributes = $matches[1];
+				$inner_html = $matches[2];
+
+				// Leave labels that point at a different control
+				if ( ! preg_match( '/\bfor=(["\'])' . preg_quote( $field_id, '/' ) . '\1/', $attributes ) ) {
+					return $matches[0];
+				}
+
+				// An empty label cannot name the control. Drop it instead of leaving an empty caption.
+				if ( '' === trim( wp_strip_all_tags( html_entity_decode( $inner_html, ENT_QUOTES, 'UTF-8' ) ) ) ) {
+					return '';
+				}
+
+				// Drop `for`. A hidden input is not labelable, and a label without `for` is its own DevTools issue.
+				$attributes = preg_replace( '/\s*\bfor=(["\'])' . preg_quote( $field_id, '/' ) . '\1/', '', $attributes, 1 );
+
+				if ( preg_match( '/\bclass=(["\'])(.*?)\1/', $attributes, $class_match ) ) {
+					$classes    = trim( $class_match[2] . ' fc-form-field-label' );
+					$attributes = preg_replace( '/\bclass=(["\']).*?\1/', 'class="' . esc_attr( $classes ) . '"', $attributes, 1 );
+				}
+				else {
+					$attributes .= ' class="fc-form-field-label"';
+				}
+
+				if ( false === strpos( $attributes, 'data-fc-label-for=' ) ) {
+					$attributes .= ' data-fc-label-for="' . esc_attr( $field_id ) . '"';
+				}
+
+				return '<span' . $attributes . '>' . $inner_html . '</span>';
+			},
+			$field
+		);
+
+		return is_string( $replaced ) ? $replaced : $field;
+	}
+
+	/**
+	 * Store the plain label on the field row so a later country change can rebuild it.
+	 *
+	 * @param   string  $field       Field HTML.
+	 * @param   string  $field_id    Control id.
+	 * @param   string  $label_text  Plain label text.
+	 *
+	 * @return  string               Field HTML.
+	 */
+	public function add_hidden_field_label_data_attribute( $field, $field_id, $label_text ) {
+		$replaced = preg_replace(
+			'/(<[a-z0-9]+\b[^>]*\bid=(["\'])' . preg_quote( $field_id . '_field', '/' ) . '\2)([^>]*>)/i',
+			'$1 data-fc-field-label="' . esc_attr( $label_text ) . '"$3',
+			$field,
+			1
+		);
+
+		return is_string( $replaced ) ? $replaced : $field;
 	}
 
 

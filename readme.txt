@@ -410,6 +410,8 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 
 = Unreleased =
 
+* Fixed: Coupon code field includes an autocomplete attribute so browser form checks no longer flag the field.
+* Fixed: State and country fields rendered as a hidden input no longer use a label `for` attribute that points at that hidden input. The label is restored when the state field becomes a text box or dropdown.
 * Added: Compatibility with theme Synex.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
