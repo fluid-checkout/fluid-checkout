@@ -79,6 +79,7 @@ jQuery( function( $ ) {
 		var $caption = field.find( 'label, span.fc-form-field-label' );
 
 		if ( is_required ) {
+			// CHANGE: Use the caption that points at the visible control (`label`)
 			$caption.find( '.optional' ).remove();
 			field.addClass( 'validate-required' );
 
@@ -92,12 +93,14 @@ jQuery( function( $ ) {
 				);
 			}
 		} else {
+			// CHANGE: Use the caption that points at the visible control (`label`)
 			$caption.find( '.required' ).remove();
 			field.removeClass( 'validate-required woocommerce-invalid woocommerce-invalid-required-field' );
 
 			if ( $caption.find( '.optional' ).length === 0 ) {
 				$caption.append( '&nbsp;<span class="optional">(' + wc_address_i18n_params.i18n_optional_text + ')</span>' );
 			}
+			// CHANGE: END - Use the caption that points at the visible control (`label`)
 		}
 	}
 

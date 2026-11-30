@@ -31,10 +31,6 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 	 * Initialize hooks.
 	 */
 	public function hooks() {
-		// Hidden state/country inputs are not labelable. Fix that association even when field-arg overrides are off.
-		add_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
-		add_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
-
 		// Bail if feature is not enabled
 		if( ! $this->is_feature_enabled() ) { return; }
 
@@ -65,6 +61,10 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 
 		// Checkbox label wrapper
 		add_filter( 'woocommerce_form_field_checkbox', array( $this, 'add_checkbox_label_text_wrapper' ), 100, 4 );
+
+		// Hidden state/country inputs are not labelable. Fix that label association.
+		add_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
+		add_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100, 4 );
 	}
 
 
@@ -73,10 +73,6 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 	 * Undo hooks.
 	 */
 	public function undo_hooks() {
-		// Hidden state/country label association
-		remove_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100 );
-		remove_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100 );
-
 		// Checkout fields args
 		remove_filter( 'woocommerce_billing_fields', array( $this, 'change_checkout_field_args' ), 100 );
 		remove_filter( 'woocommerce_shipping_fields', array( $this, 'change_checkout_field_args' ), 100 );
@@ -100,6 +96,10 @@ class FluidCheckout_CheckoutFields extends FluidCheckout {
 
 		// Checkbox label wrapper
 		remove_filter( 'woocommerce_form_field_checkbox', array( $this, 'add_checkbox_label_text_wrapper' ), 100 );
+
+		// Hidden state/country label association
+		remove_filter( 'woocommerce_form_field_state', array( $this, 'fix_hidden_field_label_association' ), 100 );
+		remove_filter( 'woocommerce_form_field_country', array( $this, 'fix_hidden_field_label_association' ), 100 );
 	}
 
 
