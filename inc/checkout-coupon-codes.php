@@ -378,6 +378,9 @@ class FluidCheckout_CouponCodes extends FluidCheckout {
 			'class'                      => array( 'form-row-wide', 'fc-no-validation-icon' ),
 			'placeholder'                => $coupon_code_field_placeholder,
 			'description'                => $coupon_code_field_description,
+			// Coupon codes are not profile data. `off` keeps browsers from treating the field as an autofill candidate
+			// and satisfies the DevTools check that flags a missing or empty autocomplete attribute.
+			'autocomplete'               => 'off',
 			'custom_attributes'          => array(
 				'aria-label'             => $coupon_code_field_label,
 				'data-autofocus'         => true,

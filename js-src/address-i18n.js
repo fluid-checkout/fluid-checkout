@@ -75,28 +75,222 @@ jQuery( function( $ ) {
 	var locale_json = wc_address_i18n_params.locale.replace( /&quot;/g, '"' ), locale = JSON.parse( locale_json );
 
 	function field_is_required( field, is_required ) {
+		// CHANGE: Include the caption used when the control is a hidden input (`span.fc-form-field-label`)
+		var $caption = field.find( 'label, span.fc-form-field-label' );
+
 		if ( is_required ) {
-			field.find( 'label .optional' ).remove();
+			// CHANGE: Use the caption that points at the visible control (`label`)
+			$caption.find( '.optional' ).remove();
 			field.addClass( 'validate-required' );
 
 			// CHANGE: Should also add required markers to fields that are not currently visible
-			if ( field.find( 'label .required' ).length === 0 ) {
+			if ( $caption.find( '.required' ).length === 0 ) {
 				// CHANGE: Add title attribute to required marker in label to enhance accessibility
-				field.find( 'label' ).append(
+				$caption.append(
 					'&nbsp;<abbr class="required" title="' +
 					wc_address_i18n_params.i18n_required_text +
 					'">*</abbr>'
 				);
 			}
 		} else {
-			field.find( 'label .required' ).remove();
+			// CHANGE: Use the caption that points at the visible control (`label`)
+			$caption.find( '.required' ).remove();
 			field.removeClass( 'validate-required woocommerce-invalid woocommerce-invalid-required-field' );
 
-			if ( field.find( 'label .optional' ).length === 0 ) {
-				field.find( 'label' ).append( '&nbsp;<span class="optional">(' + wc_address_i18n_params.i18n_optional_text + ')</span>' );
+			if ( $caption.find( '.optional' ).length === 0 ) {
+				$caption.append( '&nbsp;<span class="optional">(' + wc_address_i18n_params.i18n_optional_text + ')</span>' );
 			}
+			// CHANGE: END - Use the caption that points at the visible control (`label`)
 		}
 	}
+
+	// CHANGE: Add helpers for labels that point at a hidden state/country input
+	/**
+	 * Whether an element can be the target of a label `for` attribute.
+	 *
+	 * @param   {Element|null}  element  Candidate control.
+	 * @return  {boolean}
+	 */
+	var isLabelableControl = function( element ) {
+		if ( ! element || ! element.tagName ) { return false; }
+
+		var tag = element.tagName.toLowerCase();
+		if ( 'select' === tag || 'textarea' === tag || 'button' === tag ) { return true; }
+
+		if ( 'input' === tag ) {
+			var type = ( element.getAttribute( 'type' ) || 'text' ).toLowerCase();
+			return 'hidden' !== type;
+		}
+
+		return false;
+	};
+
+	/**
+	 * Replace a label that does not point at a labelable control with a span.
+	 *
+	 * Chrome reports a label whose `for` points at `input[type="hidden"]`, or at an id
+	 * that enhanced-select removed. A span keeps the caption for sighted users.
+	 *
+	 * @param   {Element}  row        Field row.
+	 * @param   {string}   controlId  Id of the hidden control.
+	 */
+	var neutralizeHiddenControlLabel = function( row, controlId ) {
+		var labels = row.querySelectorAll( 'label[for]' );
+		var index, label, forId, target, span, className, plainText;
+
+		for ( index = 0; index < labels.length; index++ ) {
+			label = labels[ index ];
+			forId = label.getAttribute( 'for' );
+			target = forId ? document.getElementById( forId ) : null;
+
+			// Leave a label that already points at a real control (for example a Tom Select search box)
+			if ( isLabelableControl( target ) ) { continue; }
+
+			// Leave labels that belong to some other control outside this row
+			if ( forId !== controlId && target && ! row.contains( target ) ) { continue; }
+
+			plainText = ( label.textContent || '' ).replace( /\s+/g, ' ' ).trim();
+			// An empty label cannot name the hidden control. Remove it instead of keeping an empty caption.
+			if ( ! plainText ) {
+				label.remove();
+				continue;
+			}
+
+			span = document.createElement( 'span' );
+			className = ( label.className || '' ).replace( /\s+/g, ' ' ).trim();
+			if ( -1 === className.indexOf( 'fc-form-field-label' ) ) {
+				className = ( className + ' fc-form-field-label' ).trim();
+			}
+			span.className = className;
+			span.setAttribute( 'data-fc-label-for', controlId );
+			span.innerHTML = label.innerHTML;
+
+			if ( ! row.getAttribute( 'data-fc-field-label' ) ) {
+				row.setAttribute( 'data-fc-field-label', plainText );
+			}
+
+			label.replaceWith( span );
+		}
+	};
+
+	/**
+	 * Point a label at the visible control, including a Tom Select search box when that is what the shopper uses.
+	 *
+	 * @param   {Element}  label    Label element.
+	 * @param   {Element}  control  Native select, text input, or similar.
+	 */
+	var pointLabelAtVisibleControl = function( label, control ) {
+		var focusNode = control.tomselect && control.tomselect.focus_node ? control.tomselect.focus_node : null;
+
+		if ( focusNode ) {
+			if ( ! focusNode.id ) {
+				focusNode.id = control.id + '-ts-control';
+			}
+			label.setAttribute( 'for', focusNode.id );
+			if ( ! label.id ) {
+				label.id = control.id + '-ts-label';
+			}
+			focusNode.setAttribute( 'aria-labelledby', label.id );
+			return;
+		}
+
+		label.setAttribute( 'for', control.id );
+	};
+
+	/**
+	 * Turn the hidden-field caption back into a label when the control is visible again.
+	 *
+	 * @param   {Element}  row      Field row.
+	 * @param   {Element}  control  Labelable state/country control.
+	 */
+	var restoreVisibleControlLabel = function( row, control ) {
+		var labels = row.querySelectorAll( 'label[for]' );
+		var index, target, staleLabel, span, label, content, stored;
+
+		for ( index = 0; index < labels.length; index++ ) {
+			target = document.getElementById( labels[ index ].getAttribute( 'for' ) );
+			if ( isLabelableControl( target ) ) { return; }
+			if ( ! staleLabel ) {
+				staleLabel = labels[ index ];
+			}
+		}
+
+		// Enhanced select leaves `for` on a removed search box when the state field becomes a text input.
+		if ( staleLabel ) {
+			if ( ! ( staleLabel.textContent || '' ).replace( /\s+/g, ' ' ).trim() ) {
+				stored = row.getAttribute( 'data-fc-field-label' ) || '';
+				if ( stored.replace( /\s+/g, ' ' ).trim() ) {
+					staleLabel.textContent = stored;
+				}
+			}
+			if ( ! ( staleLabel.textContent || '' ).replace( /\s+/g, ' ' ).trim() ) {
+				staleLabel.remove();
+			}
+			else {
+				pointLabelAtVisibleControl( staleLabel, control );
+				return;
+			}
+		}
+
+		span = row.querySelector( '.fc-form-field-label' );
+		label = document.createElement( 'label' );
+		content = '';
+
+		if ( span && ( span.textContent || '' ).replace( /\s+/g, ' ' ).trim() ) {
+			content = span.innerHTML;
+			label.className = ( span.className || '' ).replace( /\bfc-form-field-label\b/g, '' ).replace( /\s+/g, ' ' ).trim();
+		}
+
+		if ( ! content ) {
+			stored = row.getAttribute( 'data-fc-field-label' ) || '';
+			if ( ! stored.replace( /\s+/g, ' ' ).trim() ) { return; }
+			label.textContent = stored;
+		}
+		else {
+			label.innerHTML = content;
+		}
+
+		pointLabelAtVisibleControl( label, control );
+
+		if ( span ) {
+			span.replaceWith( label );
+		}
+		else {
+			var wrapper = row.querySelector( '.woocommerce-input-wrapper' );
+			if ( wrapper && wrapper.parentNode ) {
+				wrapper.parentNode.insertBefore( label, wrapper );
+			}
+			else {
+				row.insertBefore( label, row.firstChild );
+			}
+		}
+	};
+
+	/**
+	 * Keep the field caption associated only with a labelable control.
+	 *
+	 * @param   {jQuery}  field  Field row.
+	 */
+	var syncFieldLabelAssociation = function( field ) {
+		if ( ! field || ! field.length || ! field[ 0 ] || ! field[ 0 ].id ) { return; }
+
+		var row = field[ 0 ];
+		if ( row.id.slice( -6 ) !== '_field' ) { return; }
+
+		var controlId = row.id.slice( 0, -6 );
+		var control = document.getElementById( controlId );
+		if ( ! control || ! row.contains( control ) ) { return; }
+
+		if ( control.matches( 'input[type="hidden"]' ) ) {
+			neutralizeHiddenControlLabel( row, controlId );
+			return;
+		}
+
+		if ( isLabelableControl( control ) ) {
+			restoreVisibleControlLabel( row, control );
+		}
+	};
+	// CHANGE: END - Add helpers for labels that point at a hidden state/country input
 
 	// CHANGE: Add function to check if the field is hidden by the country locale
 	/**
@@ -289,8 +483,9 @@ jQuery( function( $ ) {
 			var isLocaleHidden = isAddressLocaleFieldHidden( fieldLocale );
 
 			// Labels.
-			if ( typeof fieldLocale.label !== 'undefined' ) {
-				field.find( 'label' ).html( fieldLocale.label );
+			// CHANGE: Do not replace the caption with an empty string. An empty `<label for="...">` is what Chrome flags on hidden state fields.
+			if ( typeof fieldLocale.label === 'string' && '' !== fieldLocale.label.replace( /\s/g, '' ) ) {
+				field.find( 'label, span.fc-form-field-label' ).html( fieldLocale.label );
 			}
 
 			// Placeholders.
@@ -304,7 +499,8 @@ jQuery( function( $ ) {
 			if (
 				typeof fieldLocale.placeholder === 'undefined' &&
 				typeof fieldLocale.label !== 'undefined' &&
-				! field.find( 'label:not(.screen-reader-text)' ).length
+				// CHANGE: A hidden-input caption (`span.fc-form-field-label`) still counts as the field caption
+				! field.find( 'label:not(.screen-reader-text), span.fc-form-field-label' ).length
 			) {
 				field.find( ':input' ).attr( 'placeholder', fieldLocale.label );
 				field.find( ':input' ).attr( 'data-placeholder', fieldLocale.label );
@@ -385,6 +581,9 @@ jQuery( function( $ ) {
 				field.removeClass( 'form-row-first form-row-last form-row-wide form-row-one-third form-row-two-thirds form-row-middle' );
 				field.addClass( fieldLocale.class.join( ' ' ) );
 			}
+
+			// CHANGE: A hidden state/country input must not keep a `label for` association. Restore the label when the control is visible.
+			syncFieldLabelAssociation( field );
 		});
 
 		var fieldsets = $(
