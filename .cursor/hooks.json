@@ -2,10 +2,24 @@
 	"version": 1,
 	"hooks": {
 		"preToolUse": [
-			{ "command": "node fluid-checkout-standards/hooks/fc-guard.js build-output" }
+			{
+				"command": "node fluid-checkout-standards/hooks/fc-guard.js build-output"
+			}
 		],
 		"beforeShellExecution": [
-			{ "command": "node fluid-checkout-standards/hooks/fc-guard.js checkout-moves" }
+			{
+				"command": "node fluid-checkout-standards/hooks/fc-guard.js checkout-moves"
+			}
+		],
+		"sessionStart": [
+			{
+				"command": "node fluid-checkout-standards/hooks/fc-guard.js build-staleness"
+			}
+		],
+		"postToolUse": [
+			{
+				"command": "node fluid-checkout-standards/hooks/fc-guard.js build-staleness"
+			}
 		]
 	}
 }
