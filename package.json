@@ -21,7 +21,8 @@
     "version:alpha": "node fluid-checkout-standards/scripts/npm-version-prerelease.js alpha --apply",
     "version:beta": "node fluid-checkout-standards/scripts/npm-version-prerelease.js beta --apply",
     "standards:setup": "node fluid-checkout-standards/scripts/standards-setup.js",
-    "standards:check": "node fluid-checkout-standards/scripts/standards-setup.js check"
+    "standards:check": "node fluid-checkout-standards/scripts/standards-setup.js check",
+    "standards:verify": "node fluid-checkout-standards/scripts/standards-verify.js"
   },
   "repository": {},
   "author": "Fluid Checkout",
