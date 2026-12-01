@@ -414,6 +414,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
 * Fixed: Background of the guest checkout section separator not matching the background behind it with some design templates and themes.
+* Fixed: Duplicate "Enter your address to view shipping options" message on the cart page when no address is entered yet.
 * Fixed: Coupon code field includes an autocomplete attribute so browser form checks no longer flag the field.
 * Fixed: State and country fields rendered as a hidden input no longer use a label `for` attribute that points at that hidden input. The label is restored when the state field becomes a text box or dropdown.
 * Fixed: Address fields filled by autofill being cleared while the checkout is updating, or not triggering a checkout update.
