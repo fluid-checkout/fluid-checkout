@@ -1,0 +1,11 @@
+{
+	"version": 1,
+	"hooks": {
+		"preToolUse": [
+			{ "command": "node fluid-checkout-standards/hooks/fc-guard.js build-output" }
+		],
+		"beforeShellExecution": [
+			{ "command": "node fluid-checkout-standards/hooks/fc-guard.js checkout-moves" }
+		]
+	}
+}

@@ -72,3 +72,7 @@ build
 
 # Generated replacements manifest (regenerate before every check; keep replacements.config.json committed)
 replacements.json
+
+# Synced from fluid-checkout-standards by standards-setup
+.claude/agents/
+.claude/rules/fc-scoped/

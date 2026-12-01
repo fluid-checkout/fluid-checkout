@@ -19,7 +19,9 @@
     "version:next:alpha": "node fluid-checkout-standards/scripts/check-release-workflow.js --next alpha",
     "version:next:beta": "node fluid-checkout-standards/scripts/check-release-workflow.js --next beta",
     "version:alpha": "node fluid-checkout-standards/scripts/npm-version-prerelease.js alpha --apply",
-    "version:beta": "node fluid-checkout-standards/scripts/npm-version-prerelease.js beta --apply"
+    "version:beta": "node fluid-checkout-standards/scripts/npm-version-prerelease.js beta --apply",
+    "standards:setup": "node fluid-checkout-standards/scripts/standards-setup.js",
+    "standards:check": "node fluid-checkout-standards/scripts/standards-setup.js check"
   },
   "repository": {},
   "author": "Fluid Checkout",
