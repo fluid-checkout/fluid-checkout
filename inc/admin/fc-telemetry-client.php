@@ -1027,7 +1027,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 			}
 
 			$payload  = array(
-				'schema_version' => 3,
+				'schema_version' => 4,
 				'site_domain'    => $site_domain,
 				'report_groups'  => $groups,
 			);
@@ -1085,6 +1085,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 		 * Build the plugin settings section of the telemetry payload.
 		 *
 		 * Each own plugin contributes its entry through `fc_telemetry_plugin_settings`.
+		 * Schema 4 sends active profiles per type (`settings`, `design`, later `fields_steps`).
 		 *
 		 * @param string|null $api_url Telemetry API base URL from the consuming plugin.
 		 */
@@ -1094,12 +1095,17 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 			/**
 			 * Filters own-plugin settings contributed to the telemetry payload.
 			 *
-			 * Expected shape:
+			 * Expected shape (schema 4):
 			 * array(
 			 *   'plugin-slug' => array(
 			 *     'version'  => '1.2.3',
-			 *     'profile'  => 'default',
-			 *     'settings' => array( ... ),
+			 *     'profiles' => array(
+			 *       array(
+			 *         'type'    => 'settings', // settings | design | fields_steps
+			 *         'profile' => 'default',
+			 *         'values'  => array( ... ),
+			 *       ),
+			 *     ),
 			 *   ),
 			 * )
 			 *
@@ -1114,6 +1120,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 
 			$sanitized = array();
 
+			// Iterate contributed plugin entries
 			foreach ( $plugin_settings as $plugin_slug => $entry ) {
 				$plugin_slug = sanitize_key( (string) $plugin_slug );
 
@@ -1122,16 +1129,92 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 					continue;
 				}
 
-				$settings = array();
+				$profiles = self::sanitize_plugin_settings_profiles_for_telemetry( $entry );
 
-				if ( array_key_exists( 'settings', $entry ) && is_array( $entry['settings'] ) ) {
-					$settings = self::sanitize_plugin_settings_for_telemetry( $entry['settings'] );
+				// Skip plugins with no usable profile entries
+				if ( empty( $profiles ) ) {
+					continue;
 				}
 
 				$sanitized[ $plugin_slug ] = array(
-					'version'  => isset( $entry['version'] ) ? sanitize_text_field( (string) $entry['version'] ) : '',
-					'profile'  => isset( $entry['profile'] ) ? sanitize_title( (string) $entry['profile'] ) : '',
-					'settings' => $settings,
+					'version'  => isset( $entry[ 'version' ] ) ? sanitize_text_field( (string) $entry[ 'version' ] ) : '',
+					'profiles' => $profiles,
+				);
+			}
+
+			return $sanitized;
+		}
+
+
+
+		/**
+		 * Sanitize the profiles list for one plugin settings telemetry entry.
+		 *
+		 * @param array $entry Raw plugin settings entry.
+		 */
+		public static function sanitize_plugin_settings_profiles_for_telemetry( $entry ) {
+			if ( ! is_array( $entry ) ) {
+				return array();
+			}
+
+			$allowed_types = array( 'settings', 'design', 'fields_steps' );
+
+			/**
+			 * Filters allowed profile types in telemetry plugin settings.
+			 *
+			 * @param array $allowed_types Profile type slugs.
+			 */
+			$allowed_types = apply_filters( 'fc_telemetry_plugin_settings_profile_types', $allowed_types );
+
+			if ( ! is_array( $allowed_types ) ) {
+				$allowed_types = array( 'settings', 'design', 'fields_steps' );
+			}
+
+			$raw_profiles = array();
+
+			// Prefer the schema 4 profiles list when present
+			if ( array_key_exists( 'profiles', $entry ) && is_array( $entry[ 'profiles' ] ) ) {
+				$raw_profiles = $entry[ 'profiles' ];
+			}
+			// Otherwise accept the legacy schema 3 flat shape as one settings profile
+			elseif ( array_key_exists( 'settings', $entry ) && is_array( $entry[ 'settings' ] ) ) {
+				$raw_profiles[] = array(
+					'type'    => 'settings',
+					'profile' => isset( $entry[ 'profile' ] ) ? $entry[ 'profile' ] : '',
+					'values'  => $entry[ 'settings' ],
+				);
+			}
+
+			$sanitized = array();
+
+			// Iterate profile entries
+			foreach ( $raw_profiles as $profile_entry ) {
+				// Skip non-array profile rows
+				if ( ! is_array( $profile_entry ) ) {
+					continue;
+				}
+
+				$type = isset( $profile_entry[ 'type' ] ) ? sanitize_key( (string) $profile_entry[ 'type' ] ) : '';
+
+				// Skip unknown or empty profile types
+				if ( '' === $type || ! in_array( $type, $allowed_types, true ) ) {
+					continue;
+				}
+
+				$values = array();
+
+				if ( array_key_exists( 'values', $profile_entry ) && is_array( $profile_entry[ 'values' ] ) ) {
+					$values = self::sanitize_plugin_settings_for_telemetry( $profile_entry[ 'values' ] );
+				}
+				// Otherwise accept legacy `settings` key on the profile row
+				elseif ( array_key_exists( 'settings', $profile_entry ) && is_array( $profile_entry[ 'settings' ] ) ) {
+					$values = self::sanitize_plugin_settings_for_telemetry( $profile_entry[ 'settings' ] );
+				}
+
+				$sanitized[] = array(
+					'type'    => $type,
+					'profile' => isset( $profile_entry[ 'profile' ] ) ? sanitize_title( (string) $profile_entry[ 'profile' ] ) : '',
+					'values'  => $values,
 				);
 			}
 
@@ -1668,14 +1751,32 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 			if ( ! empty( $payload['plugin_settings'] ) && is_array( $payload['plugin_settings'] ) ) {
 				$minimal['plugin_settings'] = array();
 
+				// Iterate plugin settings entries for the fingerprint
 				foreach ( $payload['plugin_settings'] as $plugin_slug => $entry ) {
 					$entry_minimal = array(
-						'profile' => is_array( $entry ) ? ( $entry['profile'] ?? '' ) : '',
-						'version' => is_array( $entry ) ? ( $entry['version'] ?? '' ) : '',
+						'version'  => is_array( $entry ) ? ( $entry[ 'version' ] ?? '' ) : '',
+						'profiles' => array(),
 					);
 
-					if ( is_array( $entry ) && ! empty( $entry['settings'] ) && is_array( $entry['settings'] ) ) {
-						$entry_minimal['settings_hash'] = hash( 'sha256', wp_json_encode( $entry['settings'] ) );
+					if ( is_array( $entry ) && ! empty( $entry[ 'profiles' ] ) && is_array( $entry[ 'profiles' ] ) ) {
+						// Iterate profiles included in the fingerprint
+						foreach ( $entry[ 'profiles' ] as $profile_entry ) {
+							// Skip non-array profile rows
+							if ( ! is_array( $profile_entry ) ) {
+								continue;
+							}
+
+							$profile_minimal = array(
+								'type'    => $profile_entry[ 'type' ] ?? '',
+								'profile' => $profile_entry[ 'profile' ] ?? '',
+							);
+
+							if ( ! empty( $profile_entry[ 'values' ] ) && is_array( $profile_entry[ 'values' ] ) ) {
+								$profile_minimal[ 'values_hash' ] = hash( 'sha256', wp_json_encode( $profile_entry[ 'values' ] ) );
+							}
+
+							$entry_minimal[ 'profiles' ][] = $profile_minimal;
+						}
 					}
 
 					$minimal['plugin_settings'][ sanitize_key( (string) $plugin_slug ) ] = $entry_minimal;
