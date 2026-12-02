@@ -878,6 +878,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 				)
 			);
 
+			// Default to basic environment plus plugin settings when none selected
 			if ( empty( $groups ) ) {
 				$groups = array( 'basic_environment', 'plugin_settings' );
 			}
@@ -1109,14 +1110,12 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 			 *   ),
 			 * )
 			 *
-			 * @param array       $plugin_settings Plugin settings keyed by plugin slug.
-			 * @param string|null $api_url         Telemetry API base URL.
+			 * @param string|null $api_url Telemetry API base URL.
 			 */
 			$plugin_settings = apply_filters( 'fc_telemetry_plugin_settings', array(), $api_url );
 
-			if ( ! is_array( $plugin_settings ) ) {
-				return array();
-			}
+			// Bail if the filter returned a non-array
+			if ( ! is_array( $plugin_settings ) ) { return array(); }
 
 			$sanitized = array();
 
@@ -1153,19 +1152,17 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 		 * @param array $entry Raw plugin settings entry.
 		 */
 		public static function sanitize_plugin_settings_profiles_for_telemetry( $entry ) {
-			if ( ! is_array( $entry ) ) {
-				return array();
-			}
+			// Bail if entry is not an array
+			if ( ! is_array( $entry ) ) { return array(); }
 
 			$allowed_types = array( 'settings', 'design', 'fields_steps' );
 
 			/**
 			 * Filters allowed profile types in telemetry plugin settings.
-			 *
-			 * @param array $allowed_types Profile type slugs.
 			 */
 			$allowed_types = apply_filters( 'fc_telemetry_plugin_settings_profile_types', $allowed_types );
 
+			// Reset to defaults when the filter returns a non-array
 			if ( ! is_array( $allowed_types ) ) {
 				$allowed_types = array( 'settings', 'design', 'fields_steps' );
 			}
@@ -1203,6 +1200,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 
 				$values = array();
 
+				// Prefer schema 4 values key when present
 				if ( array_key_exists( 'values', $profile_entry ) && is_array( $profile_entry[ 'values' ] ) ) {
 					$values = self::sanitize_plugin_settings_for_telemetry( $profile_entry[ 'values' ] );
 				}
@@ -1748,6 +1746,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 				);
 			}
 
+			// Maybe include plugin settings hashes in the fingerprint
 			if ( ! empty( $payload['plugin_settings'] ) && is_array( $payload['plugin_settings'] ) ) {
 				$minimal['plugin_settings'] = array();
 
@@ -1758,6 +1757,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 						'profiles' => array(),
 					);
 
+					// Maybe include profile hashes in the fingerprint
 					if ( is_array( $entry ) && ! empty( $entry[ 'profiles' ] ) && is_array( $entry[ 'profiles' ] ) ) {
 						// Iterate profiles included in the fingerprint
 						foreach ( $entry[ 'profiles' ] as $profile_entry ) {
@@ -1771,6 +1771,7 @@ if ( ! class_exists( 'FC_Telemetry_Client' ) ) {
 								'profile' => $profile_entry[ 'profile' ] ?? '',
 							);
 
+							// Hash profile values when present
 							if ( ! empty( $profile_entry[ 'values' ] ) && is_array( $profile_entry[ 'values' ] ) ) {
 								$profile_minimal[ 'values_hash' ] = hash( 'sha256', wp_json_encode( $profile_entry[ 'values' ] ) );
 							}
