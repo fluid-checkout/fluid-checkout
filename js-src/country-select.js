@@ -305,8 +305,11 @@ jQuery( function( $ ) {
 			}
 		}
 
-		// CHANGE: Re-focus element after country/state field type updates
-		FCUtils.maybeRefocusElement( window.fcCurrentFocusedElement, window.fcCurrentFocusedElementValue );
+		// CHANGE: Re-focus element after country/state field type updates.
+		// Do not restore the previous focused field value. That stale value can clear a street
+		// address that Google Address Autocomplete (or another script) just filled while country
+		// or state fields were updating. Focus only, same as the select2 rebuild path above.
+		FCUtils.maybeRefocusElement( window.fcCurrentFocusedElement );
 
 		$( document.body ).trigger( 'country_to_state_changing', [country, $wrapper ] );
 	});
