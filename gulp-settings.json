@@ -14,6 +14,7 @@
 			".cursor/**",
 			".claude/",
 			".claude/**",
+			"CLAUDE.md",
 			"bin/",
 			"bin/**",
 			".cursorignore",
