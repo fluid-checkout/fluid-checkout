@@ -786,6 +786,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		if ( ! $is_managed ) {
 			$cached = $this->get_stored_effective_values_if_cached();
 
+			// Return the warm profile extra when present
 			if ( null !== $cached && array_key_exists( $option, $cached ) ) {
 				return $cached[ $option ];
 			}
