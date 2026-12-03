@@ -47,6 +47,8 @@
 		
 		tomSelectFormRowSelector:              '.form-row.fc-select2-field',
 		tomSelectKeepingClosedClass:           'keeping-closed',
+
+		addressAutocompleteActiveClass:        'fc-address-autocomplete-active',
 	}
 
 
@@ -430,8 +432,8 @@
 				// Set focus to element
 				elementToFocus.focus();
 
-				// Try to set current value to the focused element
-				if ( undefined !== currentValue && null !== currentValue && currentValue !== elementToFocus.value ) {
+				// Maybe restore the previous value, unless an address autocomplete field already has a filled value
+				if ( undefined !== currentValue && null !== currentValue && currentValue !== elementToFocus.value && ( ! elementToFocus.classList.contains( _settings.addressAutocompleteActiveClass ) || '' === elementToFocus.value ) ) {
 					elementToFocus.value = currentValue;
 				}
 
