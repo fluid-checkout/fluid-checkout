@@ -12,6 +12,7 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 	 */
 	public function setUpInstance() : void {
 		wp_cache_flush();
+		FluidCheckout_Settings::instance()->clear_request_cache();
 	}
 
 	/**
@@ -20,6 +21,7 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 	public function tearDownInstance() : void {
 		FluidCheckout_Settings::instance()->set_context_profile( null );
 		wp_cache_flush();
+		FluidCheckout_Settings::instance()->clear_request_cache();
 	}
 
 
@@ -108,6 +110,136 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 
 		$this->assertFalse( FluidCheckout_Settings::instance()->write_profile_post_content( $post_id, 'Changed' ) );
 		$this->assertSame( 'Original', get_post_field( 'post_content', $post_id ) );
+	}
+
+	/**
+	 * Test: changing the active profile mid-request updates the slug and effective values after the first read.
+	 */
+	public function test_request_cache_clears_when_active_profile_changes() {
+		$settings = FluidCheckout_Settings::instance();
+		$settings->set_active_profile( 'phpunit-active-a' );
+		$settings->save_profile_values( 'phpunit-active-a', array( 'fc_phpunit_flag' => 'a' ) );
+		$settings->save_profile_values( 'phpunit-active-b', array( 'fc_phpunit_flag' => 'b' ) );
+
+		// Prime request memos from the first active profile
+		$this->assertSame( 'phpunit-active-a', $settings->get_active_profile_slug() );
+		$this->assertSame( 'a', $settings->get_stored_effective_values()[ 'fc_phpunit_flag' ] );
+
+		// Switch active profile in the same request
+		$settings->set_active_profile( 'phpunit-active-b' );
+		$this->assertSame( 'phpunit-active-b', $settings->get_active_profile_slug() );
+		$this->assertSame( 'b', $settings->get_stored_effective_values()[ 'fc_phpunit_flag' ] );
+		$this->assertSame( 'b', $settings->get_option( 'fc_phpunit_flag' ) );
+	}
+
+	/**
+	 * Test: changing the context profile mid-request updates effective values after the first read.
+	 */
+	public function test_request_cache_clears_when_context_profile_changes() {
+		$settings = FluidCheckout_Settings::instance();
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( 'fc_phpunit_flag' => 'active' ) );
+		$settings->save_profile_values( 'phpunit-context-a', array( 'fc_phpunit_flag' => 'context-a' ) );
+		$settings->save_profile_values( 'phpunit-context-b', array( 'fc_phpunit_flag' => 'context-b' ) );
+
+		// Prime request memos with the first context overlay
+		$settings->set_context_profile( 'phpunit-context-a' );
+		$this->assertSame( 'context-a', $settings->get_stored_effective_values()[ 'fc_phpunit_flag' ] );
+
+		// Switch context profile in the same request
+		$settings->set_context_profile( 'phpunit-context-b' );
+		$this->assertSame( 'phpunit-context-b', $settings->get_context_profile_slug() );
+		$this->assertSame( 'context-b', $settings->get_stored_effective_values()[ 'fc_phpunit_flag' ] );
+		$this->assertSame( 'context-b', get_option( 'fc_phpunit_flag' ) );
+	}
+
+	/**
+	 * Test: saving profile values mid-request updates later `get_option()` reads.
+	 */
+	public function test_request_cache_clears_when_profile_values_saved() {
+		$settings = FluidCheckout_Settings::instance();
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( 'fc_phpunit_flag' => 'before' ) );
+
+		// Prime request memos
+		$this->assertSame( 'before', $settings->get_option( 'fc_phpunit_flag' ) );
+
+		// Save new values in the same request
+		$this->assertTrue( $settings->save_profile_values( 'phpunit-active', array( 'fc_phpunit_flag' => 'after' ) ) );
+		$this->assertSame( 'after', $settings->get_option( 'fc_phpunit_flag' ) );
+		$this->assertSame( 'after', get_option( 'fc_phpunit_flag' ) );
+	}
+
+	/**
+	 * Test: `fc_settings_effective_values` still overlays managed reads after the stored map is memoized.
+	 */
+	public function test_effective_values_filter_still_applies_after_request_memo() {
+		$settings = FluidCheckout_Settings::instance();
+		$option = 'fc_design_template';
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( $option => 'classic' ) );
+
+		// Prime the stored effective request memo
+		$this->assertTrue( $settings->is_managed_option( $option ) );
+		$this->assertSame( 'classic', $settings->get_stored_effective_values()[ $option ] );
+
+		$filter = function( $values ) use ( $option ) {
+			$values = is_array( $values ) ? $values : array();
+			$values[ $option ] = 'filtered';
+			return $values;
+		};
+		add_filter( 'fc_settings_effective_values', $filter );
+
+		$this->assertSame( 'filtered', $settings->get_option( $option ) );
+		$this->assertSame( 'filtered', get_option( $option ) );
+		$this->assertSame( 'classic', $settings->get_stored_effective_values()[ $option ] );
+
+		remove_filter( 'fc_settings_effective_values', $filter );
+	}
+
+	/**
+	 * Test: unmanaged profile extras are served from a warm effective map without bootstrapping on each read.
+	 */
+	public function test_unmanaged_profile_extra_served_from_warm_effective_cache() {
+		$settings = FluidCheckout_Settings::instance();
+		$extra_key = 'phpunit_unmanaged_extra_key';
+
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values(
+			'phpunit-active',
+			array(
+				'fc_phpunit_flag' => 'managed',
+				$extra_key        => 'extra-value',
+			)
+		);
+
+		// Bail if the extra key became managed somehow
+		$this->assertFalse( $settings->is_managed_option( $extra_key ) );
+
+		// Warm the effective map, then clear only the request memo so the next unmanaged read uses object cache
+		$settings->get_stored_effective_values();
+		$settings->clear_request_cache();
+
+		$this->assertSame( 'extra-value', get_option( $extra_key ) );
+		$this->assertSame( 'extra-value', $settings->get_stored_effective_values_if_cached()[ $extra_key ] );
+	}
+
+	/**
+	 * Test: repeated unmanaged `get_option()` calls do not keep firing the context profile filter after the first resolve.
+	 */
+	public function test_unmanaged_get_option_reuses_request_memo() {
+		$settings = FluidCheckout_Settings::instance();
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( 'fc_phpunit_flag' => 'managed' ) );
+		$settings->get_stored_effective_values();
+
+		$before = did_filter( 'fc_settings_context_profile' );
+		get_option( 'blogname' );
+		get_option( 'blogdescription' );
+		get_option( 'admin_email' );
+		$after = did_filter( 'fc_settings_context_profile' );
+
+		$this->assertSame( 0, $after - $before );
 	}
 
 }
