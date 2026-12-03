@@ -419,8 +419,8 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: Coupon code field includes an autocomplete attribute so browser form checks no longer flag the field.
 * Fixed: State and country fields rendered as a hidden input no longer use a label `for` attribute that points at that hidden input. The label is restored when the state field becomes a text box or dropdown.
 * Fixed: Address fields filled by autofill being cleared while the checkout is updating, or not triggering a checkout update.
-* Fixed: Street address filled by Google Address Autocomplete no longer cleared when country or state fields update, or when a stale checkout focus snapshot is restored after a suggestion is selected.
 * Fixed: Google API key field squeezed to a tiny width on the Address autocomplete settings when the admin language uses longer button labels.
+* Fixed: Street address filled by Google Address Autocomplete no longer cleared when country or state fields update, or when a stale checkout focus snapshot is restored after a suggestion is selected.
 
 = 5.0.1 - 2026-11-18 =
 
