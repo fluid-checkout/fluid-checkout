@@ -12,6 +12,8 @@
 		"exclude": [
 			".cursor/",
 			".cursor/**",
+			".claude/",
+			".claude/**",
 			"bin/",
 			"bin/**",
 			".cursorignore",
