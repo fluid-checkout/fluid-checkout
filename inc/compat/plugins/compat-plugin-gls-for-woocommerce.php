@@ -308,9 +308,9 @@ class FluidCheckout_GLSForWooCommerce extends FluidCheckout {
 		// Bail if not a shipping method from the plugin
 		if ( ! $this->is_plugin_shipping_method( $shipping_method_id ) ) { return false; }
 
-		// Use the pickup point saved to the order, as order shipping items do not have the instance ID in the shipping method ID
+		// Use the pickup point saved to the order when the plugin marked the order shipping item as allowing pickup points, as order shipping items do not have the instance ID in the shipping method ID
 		if ( $order instanceof WC_Order ) {
-			return ! empty( $order->get_meta( 'GLSpickup', true ) );
+			return $method instanceof WC_Order_Item_Shipping && ! empty( $method->get_meta( 'has_pickup', true ) ) && ! empty( $order->get_meta( 'GLSpickup', true ) );
 		}
 
 		// Get the pickup point data for the shipping method
@@ -342,7 +342,6 @@ class FluidCheckout_GLSForWooCommerce extends FluidCheckout {
 		 *
 		 * @since 5.0.2
 		 *
-		 * @param bool   $is_required        Whether a pickup point is required. Default whether the plugin requires it.
 		 * @param string $shipping_method_id The shipping method ID.
 		 */
 		return apply_filters( 'fc_compat_gls_for_woocommerce_is_pickup_point_required', $this->is_pickup_point_required_by_plugin( $shipping_method_id ), $shipping_method_id );
