@@ -1,0 +1,15 @@
+// ------------------------------------
+// CHECKOUT SHIPPING METHODS
+// ------------------------------------
+
+// Keep the radio icon, as the carrier logo from the plugin is displayed as the shipping method image instead
+.woocommerce ul#shipping_method .shipping-method__option input[value^="shipping_GLS_"] + .shipping-method__option-label:before {
+	background-image: none;
+}
+
+
+
+// Remove the spacing below the pickup point field row, as hidden fields added after it stop it from being the last form row
+div.woocommerce form .fc-shipping-method__packages #gls_for_woocommerce-custom_checkout_fields {
+	margin-bottom: 0 !important; // Needed to override the form row spacing, which also uses `!important`
+}
