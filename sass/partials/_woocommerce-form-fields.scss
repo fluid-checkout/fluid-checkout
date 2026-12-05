@@ -120,6 +120,7 @@ div.woocommerce form .form-row .woocommerce-input-wrapper span.description:befor
 // WOOCOMMERCE FORM FIELD LABELS
 // ------------------------------------
 div.woocommerce form .form-row label,
+div.woocommerce form .form-row .fc-form-field-label,
 div.woocommerce form #billing_address_2_field > label,
 div.woocommerce form #shipping_address_2_field > label {
 	z-index: z( 'default' ) + 1;
@@ -131,6 +132,12 @@ div.woocommerce form #shipping_address_2_field > label {
 	white-space: normal;
 	line-height: 1.2;
 	text-align: $alignment-left;
+}
+
+// Hidden state/country controls are not labelable, so their visible caption is a span.
+// Keep it on its own line, the same way WooCommerce lays out a `label`.
+div.woocommerce form .form-row .fc-form-field-label {
+	display: block;
 }
 
 

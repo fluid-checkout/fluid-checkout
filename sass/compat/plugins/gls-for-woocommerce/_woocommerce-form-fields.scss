@@ -1,0 +1,13 @@
+// ------------------------------------
+// WOOCOMMERCE FORM FIELDS
+// ------------------------------------
+
+// Remove the spacing below the hidden pickup point field row from the plugin
+div.woocommerce form #GLSpickup_field {
+	margin-bottom: 0 !important; // Needed to override the form row spacing, which also uses `!important`
+}
+
+// Remove the spacing below the form row before the hidden pickup point field row, as the hidden row stops it from being the last form row
+div.woocommerce form .form-row:has( + #GLSpickup_field:last-child ) {
+	margin-bottom: 0 !important; // Needed to override the form row spacing, which also uses `!important`
+}
