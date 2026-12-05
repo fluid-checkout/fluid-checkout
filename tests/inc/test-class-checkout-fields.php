@@ -178,6 +178,142 @@ class FluidCheckout_CheckoutFields_Test extends TestCase {
 	}
 
 	/**
+	 * Hidden state input: the label must not use `for` on a non-labelable control.
+	 */
+	public function test_hidden_state_field_label_is_not_associated_with_hidden_input() {
+		$sut  = $this->get_sut();
+		$html = '<p class="form-row" id="billing_state_field" data-priority="80"><label for="billing_state" class="">State / County&nbsp;<span class="optional">(optional)</span></label><span class="woocommerce-input-wrapper"><input type="hidden" class="hidden" name="billing_state" id="billing_state" value="" /></span></p>';
+
+		$result = $sut->fix_hidden_field_label_association(
+			$html,
+			'billing_state',
+			array(
+				'id'    => 'billing_state',
+				'label' => 'State / County',
+				'type'  => 'state',
+			),
+			''
+		);
+
+		$this->assertStringNotContainsString( '<label', $result );
+		$this->assertDoesNotMatchRegularExpression( '/\sfor="billing_state"/', $result );
+		$this->assertStringContainsString( 'class="fc-form-field-label"', $result );
+		$this->assertStringContainsString( 'data-fc-label-for="billing_state"', $result );
+		$this->assertStringContainsString( 'State / County', $result );
+		$this->assertStringContainsString( 'data-fc-field-label="State / County"', $result );
+		$this->assertStringContainsString( 'type="hidden"', $result );
+		$this->assertStringContainsString( 'id="billing_state"', $result );
+	}
+
+	/**
+	 * Visible state dropdown: leave the label association alone.
+	 */
+	public function test_visible_state_select_label_is_unchanged() {
+		$sut  = $this->get_sut();
+		$html = '<p class="form-row" id="billing_state_field"><label for="billing_state" class="">State / County</label><span class="woocommerce-input-wrapper"><select name="billing_state" id="billing_state" class="state_select"><option value="">Select</option></select></span></p>';
+
+		$result = $sut->fix_hidden_field_label_association(
+			$html,
+			'billing_state',
+			array(
+				'id'    => 'billing_state',
+				'label' => 'State / County',
+				'type'  => 'state',
+			),
+			''
+		);
+
+		$this->assertSame( $html, $result );
+	}
+
+	/**
+	 * Visible state text input: countries without a state list still need the label.
+	 */
+	public function test_visible_state_text_label_is_unchanged() {
+		$sut  = $this->get_sut();
+		$html = '<p class="form-row" id="shipping_state_field"><label for="shipping_state" class="">Province</label><span class="woocommerce-input-wrapper"><input type="text" name="shipping_state" id="shipping_state" value="" /></span></p>';
+
+		$result = $sut->fix_hidden_field_label_association(
+			$html,
+			'shipping_state',
+			array(
+				'id'    => 'shipping_state',
+				'label' => 'Province',
+				'type'  => 'state',
+			),
+			''
+		);
+
+		$this->assertSame( $html, $result );
+	}
+
+	/**
+	 * Single-country checkout renders the country control as a hidden input.
+	 */
+	public function test_hidden_country_field_label_is_not_associated_with_hidden_input() {
+		$sut  = $this->get_sut();
+		$html = '<p class="form-row" id="billing_country_field"><label for="billing_country" class="">Country / Region&nbsp;<abbr class="required" title="required">*</abbr></label><span class="woocommerce-input-wrapper"><strong>Germany</strong><input type="hidden" name="billing_country" id="billing_country" value="DE" /></span></p>';
+
+		$result = $sut->fix_hidden_field_label_association(
+			$html,
+			'billing_country',
+			array(
+				'id'    => 'billing_country',
+				'label' => 'Country / Region',
+				'type'  => 'country',
+			),
+			'DE'
+		);
+
+		$this->assertStringNotContainsString( '<label', $result );
+		$this->assertDoesNotMatchRegularExpression( '/\sfor="billing_country"/', $result );
+		$this->assertStringContainsString( 'Country / Region', $result );
+		$this->assertStringContainsString( 'Germany', $result );
+		$this->assertStringContainsString( 'data-fc-field-label="Country / Region"', $result );
+	}
+
+	/**
+	 * An empty label still must not point at the hidden input.
+	 */
+	public function test_empty_hidden_state_label_drops_for_attribute() {
+		$sut  = $this->get_sut();
+		$html = '<p class="form-row" id="billing_state_field"><label for="billing_state" class=""></label><span class="woocommerce-input-wrapper"><input type="hidden" name="billing_state" id="billing_state" value="" /></span></p>';
+
+		$result = $sut->fix_hidden_field_label_association(
+			$html,
+			'billing_state',
+			array(
+				'id'    => 'billing_state',
+				'label' => '',
+				'type'  => 'state',
+			),
+			''
+		);
+
+		$this->assertStringNotContainsString( '<label', $result );
+		$this->assertStringNotContainsString( 'fc-form-field-label', $result );
+		$this->assertStringNotContainsString( 'data-fc-field-label=', $result );
+		$this->assertStringContainsString( 'id="billing_state"', $result );
+	}
+
+	/**
+	 * Coupon code field is Fluid Checkout markup and needs a non-empty autocomplete value.
+	 */
+	public function test_coupon_code_field_has_autocomplete_off() {
+		if ( ! function_exists( 'woocommerce_form_field' ) ) {
+			$this->markTestSkipped( 'WooCommerce form field helper is not available.' );
+		}
+
+		ob_start();
+		FluidCheckout_CouponCodes::instance()->output_section_coupon_codes_fields();
+		$html = ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/<input\b(?=[^>]*\bid="coupon_code")(?=[^>]*\bautocomplete="off")[^>]*>/', $html );
+		$this->assertStringContainsString( 'aria-label=', $html );
+		$this->assertStringNotContainsString( 'autocomplete=""', $html );
+	}
+
+	/**
 	 * Get a simple product id suitable for shipping calculation tests.
 	 *
 	 * @return  int  Product id or 0 when none could be created.
