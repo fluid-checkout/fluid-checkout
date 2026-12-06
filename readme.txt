@@ -418,6 +418,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
 * Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
 * Improved: Compatibility with plugin WooCommerce Subscriptions. Shipping and tax totals for subscriptions now follow the same layout, and a zero shipping cost follows the same display setting as other orders.
+* Improved: Parent subscription orders label the shipping row "Initial Shipment" when zero-cost shipping is set to a formatted 0.00 amount or "Free".
 * Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
 * Fixed: Compatibility with theme Woodmart. Keep the sticky order summary and progress bar below the theme sticky header when the site header is shown at checkout.
 * Fixed: Compatibility with plugin Aelia Currency Switcher. Prevent an infinite recursion when the design editor loads the Order pay preview, which exhausted PHP memory.
@@ -431,7 +432,6 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: WooCommerce feature compatibility declared from an invalid plugin file when Lite runs bundled inside Fluid Checkout PRO.
 * Fixed: Optional fields that WooCommerce hides for the selected country, such as postcode in the United Arab Emirates, no longer show an "Add ..." link. Optional fields the country still shows keep that link, and the link updates when the customer changes country.
 * Fixed: Do not show the coupon code section on checkout when WooCommerce coupons are disabled.
-* Fixed: The option that hides a zero shipping cost in the shipping methods list still shows the formatted 0.00 amount in the order summary.
 
 = 5.0.0 - 2026-11-08 =
 
@@ -492,6 +492,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: TomSelect fields not changing value when pressing TAB after pre-selecting options using the keyboard arrow keys.
 * Fixed: Error when updating checkout before international phone utils finish loading, when that PRO feature is enabled.
 * Fixed: Fatal error when opening the WordPress block editor with WooCommerce Stripe active, caused by checking shipping needs while the cart is not available.
+
 = 4.2.6 - 2026-07-28 =
 
 * Bump tested up to upcoming WooCommerce 11.0.0 (RC).

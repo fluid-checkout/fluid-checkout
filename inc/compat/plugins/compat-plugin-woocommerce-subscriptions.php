@@ -288,11 +288,21 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 	/**
 	 * Maybe change the shipping totals row label to Initial shipment on parent subscription orders.
 	 *
+	 * Runs only on supported order-total screens, and only when the zero-cost display is not the Lite default.
+	 *
+	 * @since 5.1.0
+	 *
 	 * @param  array     $total_rows   Order totals rows.
 	 * @param  WC_Order  $order        Order object.
 	 * @param  string    $tax_display  Tax display mode.
 	 */
 	public function maybe_change_order_item_totals_shipping_label( $total_rows, $order, $tax_display ) {
+		// Bail if not on a supported Fluid Checkout order totals context
+		if ( ! FluidCheckout_Steps::instance()->is_zero_cost_shipping_order_totals_context() ) { return $total_rows; }
+
+		// Bail when the Lite default leaves the WooCommerce shipping row unchanged
+		if ( 'hidden' === FluidCheckout_Steps::instance()->get_shipping_methods_zero_cost_display_mode() ) { return $total_rows; }
+
 		// Bail if shipping row is not present
 		if ( ! array_key_exists( 'shipping', $total_rows ) ) { return $total_rows; }
 
@@ -386,8 +396,8 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 	 *
 	 * @since 5.1.0
 	 *
-	 * @param  object         $recurring_cart  The recurring cart object.
-	 * @param  object|string  $method          Either the name of the method's class, or an instance of the method's class.
+	 * @param  WC_Cart           $recurring_cart  Recurring cart.
+	 * @param  WC_Shipping_Rate  $method          Shipping method rate data.
 	 */
 	public function get_recurring_shipping_method_cost_html( $recurring_cart, $method ) {
 		// Get whether shipping method has costs
@@ -801,16 +811,20 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 					$shipping_subtotal += $shipping_tax;
 				}
 
-				// Maybe use zero-cost display setting
+				// Format a positive shipping subtotal, including the billing period
 				if ( 0 < (float) $shipping_subtotal ) {
 					$shipping_subtotal = wc_price( $shipping_subtotal );
+					$shipping_subtotal = wcs_cart_price_string( $shipping_subtotal, $recurring_cart );
 				}
+				// Otherwise show the zero-cost setting, and keep "Free" without a billing period
 				else {
 					$shipping_subtotal = FluidCheckout_Steps::instance()->get_zero_cost_shipping_cost_html();
-				}
 
-				// Get formatted shipping subtotal
-				$shipping_subtotal = wcs_cart_price_string( $shipping_subtotal, $recurring_cart );
+					// Maybe append the billing period for a formatted zero amount
+					if ( 'free' !== FluidCheckout_Steps::instance()->get_shipping_methods_zero_cost_display_mode() ) {
+						$shipping_subtotal = wcs_cart_price_string( $shipping_subtotal, $recurring_cart );
+					}
+				}
 			}
 
 			// Output the shipping subtotal row

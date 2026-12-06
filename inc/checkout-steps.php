@@ -1410,7 +1410,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 	 * @since 5.1.0
 	 */
 	public function is_zero_cost_shipping_order_totals_context() {
-		// Cart, checkout, or order pay pages and fragments
+		// Get whether on the order pay page
 		$is_order_pay_page = class_exists( 'FluidCheckout_PRO_OrderPayPage' ) && FluidCheckout_PRO_OrderPayPage::instance()->is_order_pay_page_or_fragment();
 
 		// Cart, checkout, or order pay pages and fragments
@@ -1441,6 +1441,8 @@ class FluidCheckout_Steps extends FluidCheckout {
 	 * Returns whether the shipping total is greater than zero.
 	 *
 	 * When prices are displayed including tax, shipping tax is included in the comparison.
+	 *
+	 * @since 5.1.0
 	 *
 	 * @param  float  $shipping_total                 Shipping total excluding tax.
 	 * @param  float  $shipping_tax                   Shipping tax amount.
@@ -6526,8 +6528,6 @@ class FluidCheckout_Steps extends FluidCheckout {
 	public function has_shipping_method_cost( $method ) {
 		/**
 		 * Filters whether the shipping method has a cost.
-		 *
-		 * The filtered value is the first argument and is not documented as a parameter.
 		 *
 		 * @since 3.0.2
 		 *
