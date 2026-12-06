@@ -61,6 +61,12 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 	const CROSS_SELLS_LIMIT = 2;
 
 	/**
+	 * Maximum cross-sell products one preview request will query.
+	 * The saved display limit has no upper bound of its own.
+	 */
+	const CROSS_SELLS_QUERY_LIMIT = 10;
+
+	/**
 	 * Query argument that carries the shipping methods chosen in the preview, which the frame script sends with each request.
 	 */
 	const SHIPPING_METHODS_QUERY_ARG = 'fc_preview_shipping_methods';
@@ -665,6 +671,31 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 	}
 
 	/**
+	 * Get the settings preview surface from the current request.
+	 * Only `side_cart` is kept. Any other value is discarded so it cannot reach preview URLs, scripts, or the session hash.
+	 *
+	 * @return  string  `side_cart`, or an empty string.
+	 */
+	public function get_preview_surface() {
+		$surface = '';
+
+		// Maybe use the surface from the query string
+		if ( isset( $_GET[ self::SURFACE_QUERY_ARG ] ) && is_string( $_GET[ self::SURFACE_QUERY_ARG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The value is allowlisted to `side_cart` below.
+			$surface = sanitize_text_field( wp_unslash( $_GET[ self::SURFACE_QUERY_ARG ] ) );
+		}
+
+		// Maybe use the surface from the same-site Referer when the query string has none
+		if ( '' === $surface ) {
+			$surface = FluidCheckout::instance()->get_preview_arg_from_referer( self::SURFACE_QUERY_ARG );
+		}
+
+		// Bail if the value is not the side cart surface
+		if ( self::SURFACE_SIDE_CART !== $surface ) { return ''; }
+
+		return self::SURFACE_SIDE_CART;
+	}
+
+	/**
 	 * Get the query arguments that make requests preview requests: the preview token, and the mode when logged in.
 	 *
 	 * @return  array  Query argument values by argument name.
@@ -678,16 +709,10 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 			$preview_args[ self::MODE_QUERY_ARG ] = self::MODE_LOGGED_IN;
 		}
 
-		// Maybe keep the settings preview surface on AJAX and follow-up requests, such as side cart fragment updates
-		$surface = isset( $_GET[ self::SURFACE_QUERY_ARG ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::SURFACE_QUERY_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview surface only selects which settings canvas is shown.
+		// Maybe keep the side cart surface on AJAX and follow-up requests. Any other value is discarded.
+		$surface = $this->get_preview_surface();
 
-		// Maybe use the surface from the same-site Referer when the query string has none
-		if ( '' === $surface ) {
-			$surface = FluidCheckout::instance()->get_preview_arg_from_referer( self::SURFACE_QUERY_ARG );
-		}
-
-		// Maybe add a non-empty surface value
-		if ( '' !== $surface ) {
+		if ( self::SURFACE_SIDE_CART === $surface ) {
 			$preview_args[ self::SURFACE_QUERY_ARG ] = $surface;
 		}
 
@@ -1358,15 +1383,7 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 		// Bail if not a preview request
 		if ( ! $this->is_preview_request() ) { return false; }
 
-		// Surface query arg is set on the preview URL and kept on AJAX and follow-up requests
-		$surface = isset( $_GET[ self::SURFACE_QUERY_ARG ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::SURFACE_QUERY_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview surface only selects which settings canvas is shown.
-
-		// Maybe use the surface from the same-site Referer when the query string has none
-		if ( '' === $surface ) {
-			$surface = FluidCheckout::instance()->get_preview_arg_from_referer( self::SURFACE_QUERY_ARG );
-		}
-
-		return self::SURFACE_SIDE_CART === $surface;
+		return self::SURFACE_SIDE_CART === $this->get_preview_surface();
 	}
 
 	/**
@@ -1658,7 +1675,8 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 			$limit = self::CROSS_SELLS_LIMIT;
 		}
 
-		return $limit;
+		// Cap the value before it is used as a catalog query limit
+		return min( $limit, self::CROSS_SELLS_QUERY_LIMIT );
 	}
 
 	/**

@@ -15,6 +15,13 @@ class FluidCheckout_Admin_Preview_Cart_Test extends TestCase {
 	private $catalog_product_ids = array();
 
 	/**
+	 * `posts_per_page` seen by the last catalog query in this test.
+	 *
+	 * @var int|null
+	 */
+	private $queried_product_limit = null;
+
+	/**
 	 * Load admin preview classes once for this test case.
 	 */
 	public static function set_up_before_class() {
@@ -48,10 +55,12 @@ class FluidCheckout_Admin_Preview_Cart_Test extends TestCase {
 	 * Reset preview request state after each test.
 	 */
 	public function tearDownInstance() {
-		unset( $_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] );
+		unset( $_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ], $_SERVER[ 'HTTP_REFERER' ] );
 
 		remove_filter( 'woocommerce_product_data_store_cpt_get_products_query', array( $this, 'filter_limit_catalog_products' ) );
+		remove_filter( 'woocommerce_product_data_store_cpt_get_products_query', array( $this, 'filter_capture_product_query_limit' ) );
 		remove_filter( 'fc_admin_preview_dummy_products', array( $this, 'filter_empty_dummy_products' ) );
+		remove_filter( 'fc_settings_effective_values', array( $this, 'filter_large_cross_sells_limit' ) );
 
 		$this->catalog_product_ids = array();
 		$this->reset_dummy_products_cache();
@@ -81,6 +90,34 @@ class FluidCheckout_Admin_Preview_Cart_Test extends TestCase {
 	 */
 	public function filter_empty_dummy_products() {
 		return array();
+	}
+
+	/**
+	 * Record the catalog query page size.
+	 *
+	 * @param   array  $query  Product query arguments.
+	 *
+	 * @return  array
+	 */
+	public function filter_capture_product_query_limit( $query ) {
+		if ( isset( $query[ 'posts_per_page' ] ) ) {
+			$this->queried_product_limit = (int) $query[ 'posts_per_page' ];
+		}
+
+		return $query;
+	}
+
+	/**
+	 * Overlay a cross-sells display limit larger than the preview query cap.
+	 *
+	 * @param   array  $values  Effective settings values.
+	 *
+	 * @return  array
+	 */
+	public function filter_large_cross_sells_limit( $values ) {
+		$values[ 'fc_pro_cart_cross_sells_display_items_limit' ] = 500;
+
+		return $values;
 	}
 
 	/**
@@ -227,5 +264,60 @@ class FluidCheckout_Admin_Preview_Cart_Test extends TestCase {
 		$preview->maybe_set_preview_cart_items();
 
 		$this->assertCount( FluidCheckout_Admin_Preview::SIDE_CART_ITEMS_LIMIT, WC()->session->get( 'cart' ) );
+	}
+
+	/**
+	 * Test: only the exact surface `side_cart` is kept, from the query string or the Referer.
+	 */
+	public function test_get_preview_surface_allowlists_side_cart() {
+		$preview = FluidCheckout_Admin_Preview::instance();
+		unset( $_SERVER[ 'HTTP_REFERER' ] );
+
+		$_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] = 'side_cart';
+
+		$this->assertSame( 'side_cart', $preview->get_preview_surface() );
+		$this->assertSame( 'side_cart', $preview->get_preview_args()[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] );
+
+		unset( $_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] );
+		$_SERVER[ 'HTTP_REFERER' ] = home_url( '/shop/?fc_preview_surface=side_cart' );
+
+		$this->assertSame( 'side_cart', $preview->get_preview_surface() );
+	}
+
+	/**
+	 * Test: values other than `side_cart` are discarded, including from the Referer.
+	 */
+	public function test_get_preview_surface_rejects_values_that_are_not_side_cart() {
+		$preview = FluidCheckout_Admin_Preview::instance();
+		$rejected = array( 'Side_Cart', '<script>', 'side_cart"x', '' );
+
+		foreach ( $rejected as $value ) {
+			unset( $_SERVER[ 'HTTP_REFERER' ] );
+			$_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] = $value;
+
+			$this->assertSame( '', $preview->get_preview_surface(), $value );
+			$this->assertArrayNotHasKey( FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG, $preview->get_preview_args(), $value );
+
+			unset( $_GET[ FluidCheckout_Admin_Preview::SURFACE_QUERY_ARG ] );
+			$_SERVER[ 'HTTP_REFERER' ] = home_url( '/shop/?fc_preview_surface=' . rawurlencode( $value ) );
+
+			$this->assertSame( '', $preview->get_preview_surface(), 'referer ' . $value );
+		}
+	}
+
+	/**
+	 * Test: a large saved cross-sells limit is capped before the catalog query.
+	 */
+	public function test_preview_cross_sells_limit_is_capped_before_the_catalog_query() {
+		$preview = FluidCheckout_Admin_Preview::instance();
+
+		add_filter( 'fc_settings_effective_values', array( $this, 'filter_large_cross_sells_limit' ) );
+		add_filter( 'woocommerce_product_data_store_cpt_get_products_query', array( $this, 'filter_capture_product_query_limit' ) );
+
+		$this->assertSame( 10, $preview->get_preview_cross_sells_limit() );
+
+		$preview->get_preview_cross_sell_product_ids( null );
+
+		$this->assertSame( 15, $this->queried_product_limit );
 	}
 }
