@@ -125,7 +125,7 @@ class FluidCheckout_Settings_Tools {
 						array(
 							'title'             => '',
 							'desc'              => __( 'Plugin settings', 'fluid-checkout' ),
-							'desc_tip'          => __( 'Included whenever usage tracking is on. The active Fluid Checkout settings profile and its effective option values. License keys, API keys, secrets, tokens and webhook URLs are never included.', 'fluid-checkout' ),
+							'desc_tip'          => __( 'Included whenever usage tracking is on. Active settings and design profiles with their effective values. License keys, API keys, secrets, tokens and webhook URLs are never included.', 'fluid-checkout' ),
 							'id'                => 'fc_telemetry_data_groups_plugin_settings',
 							'field_name'        => 'fc_telemetry_data_groups',
 							'checkbox_value'    => 'plugin_settings',

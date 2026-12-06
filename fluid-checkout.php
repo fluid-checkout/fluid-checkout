@@ -232,7 +232,7 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 
 
 		/**
-		 * Add Lite active-profile settings to the telemetry payload.
+		 * Add Lite active settings profile values to the telemetry payload.
 		 *
 		 * @param array       $plugin_settings Plugin settings keyed by plugin slug.
 		 * @param string|null $api_url         Remote API base URL from the consuming plugin.
@@ -249,11 +249,25 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 			}
 
 			$settings = FluidCheckout_Settings::instance();
+			$values   = $settings->get_effective_values();
 
-			$plugin_settings['fluid-checkout'] = array(
+			// Drop PRO option keys so they are reported under fluid-checkout-pro instead
+			foreach ( array_keys( $values ) as $option_key ) {
+				// Skip non-PRO keys
+				if ( 0 !== strpos( (string) $option_key, 'fc_pro_' ) ) { continue; }
+
+				unset( $values[ $option_key ] );
+			}
+
+			$plugin_settings[ 'fluid-checkout' ] = array(
 				'version'  => self::$version,
-				'profile'  => $settings->get_active_profile_slug(),
-				'settings' => $settings->get_effective_values(),
+				'profiles' => array(
+					array(
+						'type'    => 'settings',
+						'profile' => $settings->get_active_profile_slug(),
+						'values'  => $values,
+					),
+				),
 			);
 
 			return $plugin_settings;
