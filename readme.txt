@@ -411,6 +411,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Compatibility with theme Synex.
+* Added: Instant postcode validation.
 * Improved: Compatibility with WooCommerce 11.4.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
