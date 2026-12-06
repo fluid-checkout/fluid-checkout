@@ -411,6 +411,8 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
+* Added: Cart settings placeholders for displaying the original price and total savings on the cart and checkout pages.
+* Added: Action hook `fc_pro_checkout_review_order_after_subtotal` after the subtotal row in the checkout order summary.
 * Improved: Compatibility with Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
 * Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
 * Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.

@@ -13,7 +13,7 @@
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 11.2.2
- * @fc-version 5.0.0
+ * @fc-version 5.1.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -138,6 +138,18 @@ defined( 'ABSPATH' ) || exit;
 			<th><?php esc_html_e( 'Subtotal', 'woocommerce' ); ?></th>
 			<td><?php wc_cart_totals_subtotal_html(); ?></td>
 		</tr>
+
+		<?php // CHANGE: Add action after the subtotal row ?>
+		<?php
+			/**
+			 * Fires after the subtotal row in the checkout order review.
+			 *
+			 * PRO owns this hook. The same action is also fired from PRO template `templates/fc-pro/order-summary/checkout/review-order-totals.php`, which is a separate totals table.
+			 *
+			 * @since 5.1.0
+			 */
+			do_action( 'fc_pro_checkout_review_order_after_subtotal' );
+		?>
 
 		<?php foreach ( WC()->cart->get_coupons() as $code => $coupon ) : ?>
 			<tr class="cart-discount coupon-<?php echo esc_attr( sanitize_title( $code ) ); ?>">
