@@ -183,7 +183,7 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 */
 	public function maybe_enqueue_mailcheck_assets() {
 		// Bail if not at checkout
-		if( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) { return; }
+		if ( ! FluidCheckout_Steps::instance()->is_checkout_page_or_fragment() ) { return; }
 
 		// Bail if feature is not enabled
 		if ( ! $this->is_email_typo_suggestions_enabled() ) { return; }
@@ -405,9 +405,12 @@ class FluidCheckout_Validation extends FluidCheckout {
 				/* Get country this state field is representing */
 				$for_country = isset( $args['country'] ) ? $args['country'] : WC()->checkout->get_value( 'billing_state' === $key ? 'billing_country' : 'shipping_country' );
 				$states      = WC()->countries->get_states( $for_country );
+				// State field is a select when the country has a state list
 				if ( ! is_null( $for_country ) && is_array( $states ) ) {
 					$search_str = '<select';
-				} else {
+				}
+				// Otherwise the state field is a text input
+				else {
 					$search_str = '<input';
 				}
 				break;
