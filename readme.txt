@@ -427,6 +427,9 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Default position of the shipping method section is now before the shipping address.
 * Improved: Show settings that are locked by a compatible plugin or theme as disabled, with a note explaining why the value cannot be changed.
 * Improved: Upgraded Sass build tooling to the latest version.
+* Improved: Coupon code messages at checkout, including on block themes and with the Astra, Neve, and Woodmart themes.
+* Improved: Checkout radio buttons and checkboxes with the Twenty Twenty-One theme.
+* Improved: Admin preview of the side cart uses a smaller cart and cross-sells so the open drawer stays readable.
 * Improved: Filter `fc_shipping_method_display_package_destination_substep_text_lines` now also receives the shipping method and the package index.
 * Fixed: Compatibility with plugin Brevo for WooCommerce (formerly Sendinblue). Prevent duplicate newsletter opt-in checkbox when it is moved to the contact step.
 * Fixed: Compatibility with plugin Colissimo. Hide dependent international phone number settings when the feature is disabled.
