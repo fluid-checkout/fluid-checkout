@@ -410,8 +410,16 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 
 = Unreleased =
 
+* Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
 * Added: Cart settings placeholders for displaying the original price and total savings on the cart and checkout pages.
 * Added: Action hook `fc_pro_checkout_review_order_after_subtotal` after the subtotal row in the checkout order summary.
+* Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
+* Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.
+* Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
+* Fixed: Coupon code Apply button overflowing the coupon code field when the form field height is changed in the design editor (PRO feature).
+* Fixed: Two error messages shown below the same checkout field when placing the order fails.
+* Fixed: Saved addresses and other values filled by the page being copied to other fields after the live preview reloads.
+* Fixed: Keep the country and state selected in the live preview after it reloads.
 
 = 5.0.1 - 2026-11-18 =
 

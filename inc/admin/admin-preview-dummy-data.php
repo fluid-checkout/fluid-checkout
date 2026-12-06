@@ -423,7 +423,17 @@ class FluidCheckout_Admin_Preview_Dummy_Data extends FluidCheckout {
 
 		// Keep the unfiltered store currency on dummy orders.
 		// `get_woocommerce_currency()` runs `woocommerce_currency`, and plugins such as Aelia Currency Switcher can load this same order from that filter.
-		return array_merge( $this->get_customer_fields(), array(
+		/**
+		 * Filter the properties of a dummy order in the admin preview.
+		 *
+		 * @since  5.0.0
+		 *
+		 * @param  array  $props     Order properties as accepted by `WC_Order::set_props()`.
+		 * @param  int    $order_id  Dummy order ID.
+		 *
+		 * @return array  Order properties as accepted by `WC_Order::set_props()`.
+		 */
+		return apply_filters( 'fc_admin_preview_dummy_order_props', array_merge( $this->get_customer_fields(), array(
 			'order_key'              => self::ORDER_KEY,
 			'status'                 => self::ORDER_PAY_ID === (int) $order_id ? 'pending' : 'processing',
 			'customer_id'            => FluidCheckout_Admin_Preview::MODE_LOGGED_IN === FluidCheckout_Admin_Preview::instance()->get_preview_mode() ? self::CUSTOMER_ID : 0,
@@ -435,15 +445,17 @@ class FluidCheckout_Admin_Preview_Dummy_Data extends FluidCheckout {
 			'customer_note'          => array_key_exists( 'order_comments', $order_fields ) ? $order_fields[ 'order_comments' ] : '',
 			'date_created'           => time(),
 			'date_paid'              => self::ORDER_PAY_ID === (int) $order_id ? null : time(),
-		) );
+		) ), $order_id );
 	}
 
 	/**
-	 * Get the meta data of the dummy orders, with the fields that have no order property, as checkout saves them.
+	 * Get the meta data of a dummy order, with the fields that have no order property, as checkout saves them.
+	 *
+	 * @param   int  $order_id  Dummy order ID.
 	 *
 	 * @return  array  Meta values by meta key.
 	 */
-	public function get_order_meta() {
+	public function get_order_meta( $order_id ) {
 		// Define meta data
 		$order_meta = array();
 
@@ -465,7 +477,17 @@ class FluidCheckout_Admin_Preview_Dummy_Data extends FluidCheckout {
 			$order_meta[ $field_key ] = $value;
 		}
 
-		return $order_meta;
+		/**
+		 * Filter the meta data of a dummy order in the admin preview.
+		 *
+		 * @since  5.0.0
+		 *
+		 * @param  array  $order_meta  Meta values by meta key.
+		 * @param  int    $order_id    Dummy order ID.
+		 *
+		 * @return array  Meta values by meta key.
+		 */
+		return apply_filters( 'fc_admin_preview_dummy_order_meta', $order_meta, $order_id );
 	}
 
 	/**

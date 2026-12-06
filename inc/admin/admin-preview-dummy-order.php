@@ -73,7 +73,7 @@ class FluidCheckout_Admin_Preview_Dummy_Order extends WC_Order {
 			$order->set_props( FluidCheckout_Admin_Preview_Dummy_Data::instance()->get_order_props( $order->get_id() ) );
 
 			// Iterate dummy order meta data, such as fields added by plugins
-			foreach ( FluidCheckout_Admin_Preview_Dummy_Data::instance()->get_order_meta() as $meta_key => $meta_value ) {
+			foreach ( FluidCheckout_Admin_Preview_Dummy_Data::instance()->get_order_meta( $order->get_id() ) as $meta_key => $meta_value ) {
 				$order->add_meta_data( $meta_key, $meta_value, true );
 			}
 
