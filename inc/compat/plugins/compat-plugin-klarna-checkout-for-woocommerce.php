@@ -33,6 +33,13 @@ class FluidCheckout_KlarnaCheckoutForWooCommerce extends FluidCheckout {
 	 * Get classes to skip undo early hooks.
 	 */
 	public function get_skip_classes_undo_hooks_early_list() {
+		/**
+		 * Filters the classes whose checkout hooks are not restored early when leaving Klarna Checkout or Svea Checkout.
+		 *
+		 * @since 3.0.4
+		 *
+		 * @param array $skip Whether to skip the default behavior.
+		 */
 		$skip_undo_hooks_classes = apply_filters( 'fc_compat_klarna_checkout_skip_undo_hooks_early_classes', array( 'FluidCheckout_CheckoutWidgetAreas' ) );
 		return $skip_undo_hooks_classes;
 	}
@@ -41,6 +48,13 @@ class FluidCheckout_KlarnaCheckoutForWooCommerce extends FluidCheckout {
 	 * Get classes to skip undo hooks.
 	 */
 	public function get_skip_classes_undo_hooks_list() {
+		/**
+		 * Filters the classes whose checkout hooks are not restored when leaving Klarna Checkout or Svea Checkout.
+		 *
+		 * @since 3.0.4
+		 *
+		 * @param array $skip Whether to skip the default behavior. Default empty array.
+		 */
 		$skip_undo_hooks_classes = apply_filters( 'fc_compat_klarna_checkout_skip_undo_hooks_classes', array() );
 		return $skip_undo_hooks_classes;
 	}
@@ -64,8 +78,8 @@ class FluidCheckout_KlarnaCheckoutForWooCommerce extends FluidCheckout {
 			// Skip some classes
 			if ( in_array( $class_name, $skip_undo_hooks_classes ) ) { continue; }
 
-			// Skip classes that don't exist or do not have the undo hooks function
-			if ( ! class_exists( $class_name ) || ! method_exists( $class_name::instance(), 'undo_hooks_early' ) ) { continue; }
+			// Skip classes that don't exist, are not singletons, or do not have the undo hooks function
+			if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'instance' ) || ! method_exists( $class_name::instance(), 'undo_hooks_early' ) ) { continue; }
 
 			// Run undo hooks
 			$class_name::instance()->undo_hooks_early();
@@ -94,8 +108,8 @@ class FluidCheckout_KlarnaCheckoutForWooCommerce extends FluidCheckout {
 			// Skip some classes
 			if ( in_array( $class_name, $skip_undo_hooks_classes ) ) { continue; }
 
-			// Skip classes that don't exist or do not have the undo hooks function
-			if ( ! class_exists( $class_name ) || ! method_exists( $class_name::instance(), 'undo_hooks' ) ) { continue; }
+			// Skip classes that don't exist, are not singletons, or do not have the undo hooks function
+			if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'instance' ) || ! method_exists( $class_name::instance(), 'undo_hooks' ) ) { continue; }
 
 			// Run undo hooks
 			$class_name::instance()->undo_hooks();
