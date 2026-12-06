@@ -5,7 +5,7 @@
  * @author  WooCommerce
  * @package WooCommerce Subscriptions/Templates
  * @version 1.0.0 - Migrated from WooCommerce Subscriptions v3.1.0
- * @fc-version 4.2.7
+ * @fc-version 5.1.0
  */
 
 defined( 'ABSPATH' ) || exit;
