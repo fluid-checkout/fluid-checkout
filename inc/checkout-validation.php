@@ -213,7 +213,7 @@ class FluidCheckout_Validation extends FluidCheckout {
 		 * @param array $settings Settings to output.
 		 */
 		$settings[ 'checkoutValidation' ] = apply_filters( 'fc_checkout_validation_script_settings', array(
-			'formSelector'                       => 'form.checkout, form:has( .woocommerce-address-fields__field-wrapper )',
+			'formSelector'                       => 'form.checkout, .woocommerce-MyAccount-content form',
 			'formRowSelector'                    => '.form-row, .shipping-method__package',
 			'validateFieldsSelector'             => '.input-text, .input-checkbox, input[type="date"], select, .shipping-method__options',
 			'referenceNodeSelector'              => '.input-text, .input-checkbox, input[type="date"], select, .shipping-method__options',
@@ -221,6 +221,8 @@ class FluidCheckout_Validation extends FluidCheckout {
 			'typePostcodeSelector'               => '.validate-postcode',
 			// Disable instant postcode validation when WooCommerce rules are filtered because PHP callbacks cannot be safely mirrored in the browser.
 			'postcodeRules'                      => has_filter( 'woocommerce_validate_postcode' ) ? null : $this->get_postcode_validation_rules_for_script(),
+			// Keep the numeric keyboard hint even when postcode rules are disabled.
+			'numericInputCountries'              => $this->get_numeric_input_postcode_countries(),
 			'mailcheckSuggestions'               => array(
 				/**
 				 * Filters the email typo suggestion message.
@@ -512,9 +514,88 @@ class FluidCheckout_Validation extends FluidCheckout {
 
 
 	/**
+	 * Format a postcode the same way WooCommerce does before is_postcode().
+	 *
+	 * Checkout runs wc_format_postcode() first. That uppercases the value, removes spaces and hyphens, then inserts the country separator. Values such as PL 00001 and PT 1000001 only match after that step.
+	 *
+	 * @param   string  $postcode  Postcode to format.
+	 * @param   string  $country   Country code.
+	 *
+	 * @return  string
+	 */
+	public function format_postcode( $postcode, $country ) {
+		$postcode = (string) $postcode;
+		$country  = (string) $country;
+
+		// Use WooCommerce's formatter, including the woocommerce_format_postcode filter
+		if ( function_exists( 'wc_format_postcode' ) ) {
+			return wc_format_postcode( $postcode, $country );
+		}
+
+		// Same steps as wc_normalize_postcode()
+		$postcode = (string) preg_replace( '/[\s\-]/', '', trim( strtoupper( $postcode ) ) );
+
+		// Insert the separator WooCommerce adds for this country
+		switch ( $country ) {
+			// Space before the last two digits
+			case 'SE':
+				$postcode = substr_replace( $postcode, ' ', -2, 0 );
+				break;
+			// Space before the last three characters
+			case 'CA':
+			case 'GB':
+				$postcode = substr_replace( $postcode, ' ', -3, 0 );
+				break;
+			// Space after the first three characters
+			case 'IE':
+				$postcode = substr_replace( $postcode, ' ', 3, 0 );
+				break;
+			// Hyphen before the last three digits
+			case 'BR':
+			case 'PL':
+				$postcode = substr_replace( $postcode, '-', -3, 0 );
+				break;
+			// Hyphen after the first three digits
+			case 'JP':
+				$postcode = substr_replace( $postcode, '-', 3, 0 );
+				break;
+			// Hyphen after the first four digits
+			case 'PT':
+				$postcode = substr_replace( $postcode, '-', 4, 0 );
+				break;
+			// ZIP+4 hyphen, dropped when the value has no extra digits
+			case 'PR':
+			case 'US':
+			case 'MN':
+				$postcode = rtrim( substr_replace( $postcode, '-', 5, 0 ), '-' );
+				break;
+			// Space after the first four characters
+			case 'NL':
+				$postcode = substr_replace( $postcode, ' ', 4, 0 );
+				break;
+			// Latvia prefix
+			case 'LV':
+				$postcode = preg_replace( '/^(LV)?-?(\d+)$/', 'LV-${2}', $postcode );
+				break;
+			// Optional country prefix, then a space before the last two digits
+			case 'CZ':
+			case 'SK':
+				$postcode = preg_replace( "/^({$country})-?(\d+)$/", '${1}-${2}', $postcode );
+				$postcode = substr_replace( $postcode, ' ', -2, 0 );
+				break;
+			// Keep a DK prefix attached with a hyphen
+			case 'DK':
+				$postcode = preg_replace( '/^(DK)(.+)$/', '${1}-${2}', $postcode );
+				break;
+		}
+
+		return trim( $postcode );
+	}
+
+	/**
 	 * Check whether a postcode matches WooCommerce's format for a country.
 	 *
-	 * WooCommerce 11.2 and newer stores the patterns in PostcodeValidation. Those rules are used when present. Older versions use the fallback rules, which follow WC_Validation::is_postcode() from that era, including case-insensitive NL and CA patterns.
+	 * The value is formatted with format_postcode() first, same as checkout. WooCommerce 11.2 and newer stores the patterns in PostcodeValidation. Those rules are used when present. Older versions use the fallback rules, which follow WC_Validation::is_postcode() from that era, including case-insensitive NL and CA patterns.
 	 *
 	 * @param   string  $postcode  Postcode to check.
 	 * @param   string  $country   Country code.
@@ -522,8 +603,8 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 * @return  bool
 	 */
 	public function is_postcode( $postcode, $country ) {
-		$postcode = (string) $postcode;
 		$country  = (string) $country;
+		$postcode = $this->format_postcode( (string) $postcode, $country );
 
 		// Bail if the postcode contains characters WooCommerce rejects
 		if ( strlen( trim( preg_replace( '/[\s\-A-Za-z0-9]/', '', $postcode ) ) ) > 0 ) { return false; }
@@ -790,8 +871,10 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 * @return array
 	 */
 	public function maybe_add_postcode_inputmode_attribute( $args, $key, $value ) {
-		// Bail if field does not have postcode validation
+		// Get validation formats for the field
 		$format = array_filter( isset( $args['validate'] ) ? (array) $args['validate'] : array() );
+
+		// Bail if field does not have postcode validation
 		if ( ! in_array( 'postcode', $format, true ) ) { return $args; }
 
 		// Bail if field type is not text
@@ -815,11 +898,11 @@ class FluidCheckout_Validation extends FluidCheckout {
 		// Bail if country is not set
 		if ( '' === $country ) { return $args; }
 
-		// Get postcode validation rules
-		$rules = $this->get_postcode_validation_rules_for_script();
+		// Get countries whose postcode is digits, spaces, and hyphens
+		$numeric_countries = $this->get_numeric_input_postcode_countries();
 
-		// Bail if numeric input countries are not set or country is not in numeric input countries
-		if ( empty( $rules['numericInputCountries'] ) || ! in_array( $country, $rules['numericInputCountries'], true ) ) { return $args; }
+		// Bail if country does not use a numeric postcode
+		if ( empty( $numeric_countries ) || ! in_array( $country, $numeric_countries, true ) ) { return $args; }
 
 		// Maybe create array of custom attributes for the field
 		if ( ! isset( $args['custom_attributes'] ) || ! is_array( $args['custom_attributes'] ) ) {

@@ -109,7 +109,7 @@ class FluidCheckout_CheckoutValidation_Postcode_Test extends TestCase {
 	}
 
 	/**
-	 * Test: each sample matches WC_Validation::is_postcode() for that country.
+	 * Test: each sample matches WC_Validation::is_postcode() after wc_format_postcode().
 	 */
 	public function test_is_postcode_matches_woocommerce_for_supported_countries() {
 		global $wp_filter;
@@ -126,7 +126,8 @@ class FluidCheckout_CheckoutValidation_Postcode_Test extends TestCase {
 			foreach ( $this->get_postcode_samples() as $sample ) {
 				$country = $sample[0];
 				$postcode = $sample[1];
-				$expected = WC_Validation::is_postcode( $postcode, $country );
+				$formatted = wc_format_postcode( $postcode, $country );
+				$expected = WC_Validation::is_postcode( $formatted, $country );
 				$actual = $validation->is_postcode( $postcode, $country );
 
 				// Skip samples that already agree

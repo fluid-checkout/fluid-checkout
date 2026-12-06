@@ -56,6 +56,7 @@
 		typeShippingMethodSelector:              '.shipping-method__package',
 
 		postcodeRules:                           null,
+		numericInputCountries:                   [],
 
 		validClass:                              'woocommerce-validated',
 		invalidClass:                            'woocommerce-invalid',
@@ -353,7 +354,11 @@
 	};
 
 	/**
-	 * Find country field related to a postcode input (billing / shipping / {prefix}_postcode).
+	 * Find the country field related to a postcode input.
+	 *
+	 * @param   {Element}       field  Postcode input.
+	 * @param   {Element}       form   Form that contains the postcode input.
+	 * @return  {Element|null}         Country field, or null when none is found.
 	 */
 	var getCountryFieldForPostcodeField = function( field, form ) {
 		// Bail if field or form is not valid
@@ -381,7 +386,9 @@
 
 			// Maybe build the country selector from the field prefix
 			if ( customPrefix ) {
-				countrySelector = _settings.customCountrySelectorTemplate.replace( /###PREFIX###/g, customPrefix );
+				// Escape characters that would make querySelector throw
+				var safePrefix = ( window.CSS && 'function' === typeof window.CSS.escape ) ? window.CSS.escape( customPrefix ) : customPrefix;
+				countrySelector = _settings.customCountrySelectorTemplate.replace( /###PREFIX###/g, safePrefix );
 			}
 		}
 
@@ -396,7 +403,10 @@
 
 
 	/**
-	 * Read selected country code from a WooCommerce country field (select or hidden input).
+	 * Read the selected country code from a country field.
+	 *
+	 * @param   {Element}  countryField  Country select or hidden input.
+	 * @return  {string}                 Selected country code, or an empty string.
 	 */
 	var readCountryFieldValue = function( countryField ) {
 		// Bail if country field is not valid
@@ -419,6 +429,105 @@
 		return opt.value || '';
 	};
 
+
+	/**
+	 * Insert text at a character offset, same as PHP substr_replace() with a zero length.
+	 *
+	 * Negative offsets count from the end. Offsets outside the string are clamped.
+	 *
+	 * @param   {string}  value      String to edit.
+	 * @param   {string}  insertion  Text to insert.
+	 * @param   {number}  start      Character offset.
+	 * @return  {string}             String with the insertion.
+	 */
+	var insertPostcodeSeparator = function( value, insertion, start ) {
+		var length = value.length;
+
+		// Count a negative offset from the end, same as PHP
+		if ( start < 0 ) {
+			start = length + start;
+		}
+
+		// Clamp an offset before the start
+		if ( start < 0 ) {
+			start = 0;
+		}
+
+		// Clamp an offset past the end
+		if ( start > length ) {
+			start = length;
+		}
+
+		return value.slice( 0, start ) + insertion + value.slice( start );
+	};
+
+	/**
+	 * Format a postcode the same way WooCommerce's wc_format_postcode() does before validation.
+	 *
+	 * @param   {string}  postcode  Postcode to format.
+	 * @param   {string}  country   Country code.
+	 * @return  {string}            Formatted postcode.
+	 */
+	var formatPostcode = function( postcode, country ) {
+		var value = String( null === postcode || 'undefined' === typeof postcode ? '' : postcode );
+		value = value.trim().toUpperCase().replace( /[\s\-]/g, '' );
+
+		// Insert the separator WooCommerce adds for this country
+		switch ( country ) {
+			// Space before the last two digits
+			case 'SE':
+				value = insertPostcodeSeparator( value, ' ', -2 );
+				break;
+			// Space before the last three characters
+			case 'CA':
+			case 'GB':
+				value = insertPostcodeSeparator( value, ' ', -3 );
+				break;
+			// Space after the first three characters
+			case 'IE':
+				value = insertPostcodeSeparator( value, ' ', 3 );
+				break;
+			// Hyphen before the last three digits
+			case 'BR':
+			case 'PL':
+				value = insertPostcodeSeparator( value, '-', -3 );
+				break;
+			// Hyphen after the first three digits
+			case 'JP':
+				value = insertPostcodeSeparator( value, '-', 3 );
+				break;
+			// Hyphen after the first four digits
+			case 'PT':
+				value = insertPostcodeSeparator( value, '-', 4 );
+				break;
+			// ZIP+4 hyphen, dropped when the value has no extra digits
+			case 'PR':
+			case 'US':
+			case 'MN':
+				value = insertPostcodeSeparator( value, '-', 5 ).replace( /-+$/, '' );
+				break;
+			// Space after the first four characters
+			case 'NL':
+				value = insertPostcodeSeparator( value, ' ', 4 );
+				break;
+			// Latvia prefix
+			case 'LV':
+				value = value.replace( /^(LV)?-?(\d+)$/, 'LV-$2' );
+				break;
+			// Optional country prefix, then a space before the last two digits
+			case 'CZ':
+			case 'SK':
+				value = value.replace( new RegExp( '^(' + country + ')-?(\\d+)$' ), '$1-$2' );
+				value = insertPostcodeSeparator( value, ' ', -2 );
+				break;
+			// Keep a DK prefix attached with a hyphen
+			case 'DK':
+				value = value.replace( /^(DK)(.+)$/, '$1-$2' );
+				break;
+		}
+
+		return value.trim();
+	};
 
 	/**
 	 * Normalize a postcode the same way the matching WooCommerce rule does.
@@ -493,8 +602,11 @@
 		// Bail if rules or country is not valid
 		if ( ! rules || ! country ) { return true; }
 
+		// Format the same way WooCommerce does before is_postcode()
+		var formatted = formatPostcode( postcode, country );
+
 		// Bail if postcode contains disallowed characters
-		if ( hasDisallowedPostcodeCharacters( postcode ) ) { return false; }
+		if ( hasDisallowedPostcodeCharacters( formatted ) ) { return false; }
 
 		var countryRules = rules.countryRules || {};
 		var rule = countryRules[ country ];
@@ -502,20 +614,22 @@
 		// Countries without a format rule are accepted
 		if ( ! rule ) { return true; }
 
-		return postcodeMatchesCountryRule( postcode, rule );
+		return postcodeMatchesCountryRule( formatted, rule );
 	};
 
 
 
 	/**
-	 * Update inputmode on postcode fields under container from current country (numeric vs text).
+	 * Set inputmode on postcode fields from the selected country.
+	 *
+	 * @param   {Element}  container  Element that contains the postcode fields.
 	 */
 	var updatePostcodeInputModesInContainer = function( container ) {
-		// Bail if container or postcode rules are not valid
-		if ( ! container || ! _settings.postcodeRules ) { return; }
+		// Bail if container is not valid
+		if ( ! container ) { return; }
 
-		// Get numeric countries
-		var numericCountries = _settings.postcodeRules.numericInputCountries || [];
+		// Get numeric countries. This list is separate from postcodeRules so the keyboard hint still updates when format validation is disabled.
+		var numericCountries = _settings.numericInputCountries || [];
 
 		// Get rows
 		var rows = container.querySelectorAll( _settings.typePostcodeSelector );
@@ -556,7 +670,12 @@
 
 
 	/**
-	 * Check if form row is for postcode validation.
+	 * Check whether a form row should use postcode validation.
+	 *
+	 * @param   {Element}  field             Field to check.
+	 * @param   {Element}  formRow           Form row that contains the field.
+	 * @param   {string}   validationEvent   Event that triggered validation. Unused by this check.
+	 * @return  {boolean}                    True when the row is a postcode field.
 	 */
 	var isPostcodeFieldRow = function( field, formRow, validationEvent ) {
 		// Bail if form row or field does not match postcode selector
@@ -564,34 +683,37 @@
 
 		// Bail if field does not match input.input-text or input[type="text"]
 		if ( ! field.matches( _settings.textInputSelector ) ) { return false; }
+
 		// Get field id and name
 		var fid = field.id || '';
 		var fname = field.name || '';
-		// Check if field id or name contains postcode
+
+		// Field id or name identifies a postcode input
 		if ( fid.indexOf( 'postcode' ) !== -1 || fname.indexOf( 'postcode' ) !== -1 ) { return true; }
+
 		// Get first text input in form row
 		var firstText = formRow.querySelector( _settings.textInputSelector );
-		// Return true if first text input is the field
+
+		// Treat the first text input in the row as the postcode field
 		return firstText === field;
 	};
 
 
 
 	/**
-	 * Validate postcode (instant).
+	 * Validate a postcode against the WooCommerce format for the selected country.
+	 *
+	 * @param   {Element}  field             Postcode input.
+	 * @param   {Element}  formRow           Form row that contains the field.
+	 * @param   {string}   validationEvent   Event that triggered validation. Unused by this check.
+	 * @return  {Object}                     Validation result with valid, and message when invalid.
 	 */
 	var validatePostcode = function( field, formRow, validationEvent ) {
 		// Bail if postcode rules are not valid
 		if ( ! _settings.postcodeRules ) { return { valid: true }; }
 
-		// Bail if field does not have a value
-		if ( ! _publicMethods.hasValue( field ) ) {
-			// Bail if field is not required
-			if ( ! formRow.matches( _settings.typeRequiredSelector ) ) { return { valid: true }; }
-
-			// Return valid
-			return { valid: true };
-		}
+		// Bail if field does not have a value. Required fields are handled by the required check.
+		if ( ! _publicMethods.hasValue( field ) ) { return { valid: true }; }
 
 		// Get form
 		var form = formRow.closest( _settings.formElementSelector );
@@ -751,8 +873,12 @@
 		// stay in sync.
 		var hasAnyTypeSpecificInvalid = false;
 		var allValidationTypeNames = Object.getOwnPropertyNames( _validationTypes );
+
+		// Iterate validation types
 		for ( var validationTypeIndex = 0; validationTypeIndex < allValidationTypeNames.length; validationTypeIndex++ ) {
 			var invalidClassSuffix = _validationTypes[ allValidationTypeNames[ validationTypeIndex ] ].invalidClass;
+
+			// Stop when this row already has a type-specific invalid class
 			if ( formRow.classList.contains( _settings.invalidClass + '-' + invalidClassSuffix ) ) {
 				hasAnyTypeSpecificInvalid = true;
 				break;
@@ -806,6 +932,9 @@
 
 			// Iterate postcode inputs
 			for ( var postcodeInputIndex = 0; postcodeInputIndex < postcodeInputs.length; postcodeInputIndex++ ) {
+				// Skip empty fields so a country change does not show the required-field message
+				if ( ! _publicMethods.hasValue( postcodeInputs[ postcodeInputIndex ] ) ) { continue; }
+
 				_publicMethods.validateField( postcodeInputs[ postcodeInputIndex ], 'change', false );
 			}
 
@@ -860,8 +989,11 @@
 
 		// Get correct field when is select2 (native value is on the hidden/inaccessible original select)
 		if ( isSelect2Field( e.target ) ) {
+			// Read the native select from the form row
 			if ( formRow ) {
-				var select2Native = formRow.querySelector( 'select' );
+				var select2Native = formRow.querySelector( _settings.selectSelector );
+
+				// Validate the native select, which holds the value
 				if ( select2Native ) {
 					field = select2Native;
 					validateHidden = true;
@@ -871,8 +1003,11 @@
 
 		// Get correct field when is Tom Select combobox (events target the control input; value lives on select.ts-hidden-accessible)
 		if ( isSelectTomControlInput( e.target ) ) {
+			// Read the native select from the form row
 			if ( formRow ) {
 				var tomNative = formRow.querySelector( _settings.selectTomSelector );
+
+				// Validate the hidden select, which holds the value
 				if ( tomNative ) {
 					field = tomNative;
 					validateHidden = true;
@@ -1004,9 +1139,13 @@
 	_publicMethods.validateAllFields = function( container, validateHidden ) {
 		var all_valid = true;
 
+		// Validate every checkout and address form when no container was passed
 		if ( ! container ) {
 			var formList = document.querySelectorAll( _settings.formSelector );
+
+			// Iterate forms
 			for ( var formIndex = 0; formIndex < formList.length; formIndex++ ) {
+				// Keep going so every form reports its invalid fields
 				if ( ! _publicMethods.validateAllFields( formList[ formIndex ], validateHidden ) ) {
 					all_valid = false;
 				}
