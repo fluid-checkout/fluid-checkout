@@ -238,7 +238,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 			'fc_pro_enable_cart_page'                                       => 'yes',
 			'fc_pro_enable_cart_sticky_order_summary'                       => 'yes',
 			'fc_pro_hide_site_header_footer_at_cart'                        => 'no',
-			'fc_pro_enable_cart_display_original_price'                     => 'no',
+			'fc_pro_enable_cart_display_original_price'                     => 'yes',
 			'fc_pro_enable_cart_display_total_savings'                      => 'no',
 			'fc_pro_enable_cart_cross_sells'                                => 'yes',
 			'fc_pro_cart_section_position_shipping'                         => 'inside_order_summary',

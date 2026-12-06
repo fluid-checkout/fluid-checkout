@@ -410,7 +410,8 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 
 = Unreleased =
 
-* Added: Cart settings placeholders for displaying original price and total savings on the cart page.
+* Added: Cart settings placeholders for displaying the original price and total savings on the cart and checkout pages.
+* Added: Action hook `fc_pro_checkout_review_order_after_subtotal` after the subtotal row in the checkout order summary.
 
 = 5.0.1 - 2026-11-18 =
 

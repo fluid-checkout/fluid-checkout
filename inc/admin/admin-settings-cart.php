@@ -148,7 +148,7 @@ class FluidCheckout_Settings_Cart {
 
 					array(
 						'title'             => __( 'Original price', 'fluid-checkout' ),
-						'desc'              => __( 'Display the original (regular) price crossed out next to the sale price for cart items that are on sale', 'fluid-checkout' ),
+						'desc'              => __( 'Display the original (regular) price crossed out next to the sale price for items that are on sale in the cart and in the checkout order summary.', 'fluid-checkout' ),
 						'id'                => 'fc_pro_enable_cart_display_original_price',
 						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_enable_cart_display_original_price' ),
 						'type'              => 'checkbox',
