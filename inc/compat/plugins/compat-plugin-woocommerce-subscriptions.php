@@ -47,6 +47,9 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 
 		// Add substep review text lines
 		add_filter( 'fc_substep_shipping_method_text_lines', array( $this, 'add_substep_text_lines_shipping_method' ), 10 );
+
+		// Order totals labels
+		add_filter( 'woocommerce_get_order_item_totals', array( $this, 'maybe_change_order_item_totals_shipping_label' ), 25, 3 );
 	}
 
 
@@ -283,6 +286,44 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 
 
 	/**
+	 * Maybe change the shipping totals row label to Initial shipment on parent subscription orders.
+	 *
+	 * Runs only on supported order-total screens, and only when the zero-cost display is not the Lite default.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param  array     $total_rows   Order totals rows.
+	 * @param  WC_Order  $order        Order object.
+	 * @param  string    $tax_display  Tax display mode.
+	 */
+	public function maybe_change_order_item_totals_shipping_label( $total_rows, $order, $tax_display ) {
+		// Bail if not on a supported Fluid Checkout order totals context
+		if ( ! FluidCheckout_Steps::instance()->is_zero_cost_shipping_order_totals_context() ) { return $total_rows; }
+
+		// Bail when the Lite default leaves the WooCommerce shipping row unchanged
+		if ( 'hidden' === FluidCheckout_Steps::instance()->get_shipping_methods_zero_cost_display_mode() ) { return $total_rows; }
+
+		// Bail if shipping row is not present
+		if ( ! array_key_exists( 'shipping', $total_rows ) ) { return $total_rows; }
+
+		// Bail if helper function is not available
+		if ( ! function_exists( 'wcs_order_contains_subscription' ) ) { return $total_rows; }
+
+		// Bail if the order is a subscription
+		if ( function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order ) ) { return $total_rows; }
+
+		// Bail if the order is not a parent subscription order
+		if ( ! wcs_order_contains_subscription( $order, 'parent' ) ) { return $total_rows; }
+
+		// INTENTIONAL: Reuse WooCommerce Subscriptions string to match the checkout package name.
+		$total_rows[ 'shipping' ][ 'label' ] = __( 'Initial Shipment', 'woocommerce-subscriptions' ) . ':';
+
+		return $total_rows;
+	}
+
+
+
+	/**
 	 * Locate template files from this plugin.
 	 */
 	public function locate_template( $template, $template_name, $template_path ) {
@@ -351,6 +392,61 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 
 
 	/**
+	 * Get the shipping cost HTML for a recurring shipping method.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param  WC_Cart           $recurring_cart  Recurring cart.
+	 * @param  WC_Shipping_Rate  $method          Shipping method rate data.
+	 */
+	public function get_recurring_shipping_method_cost_html( $recurring_cart, $method ) {
+		// Get whether shipping method has costs
+		$has_cost = FluidCheckout_Steps::instance()->has_shipping_method_cost( $method );
+
+		// Initialize cost HTML variable
+		$method_costs = '';
+
+		// Maybe get shipping method costs including tax
+		if ( $has_cost ) {
+			// Maybe get shipping method costs including tax
+			// Prices displayed including tax
+			if ( WC()->cart->display_prices_including_tax() ) {
+				$method_costs = wcs_cart_price_string( $method->cost + $method->get_shipping_tax(), $recurring_cart );
+
+				// Maybe append the inclusive tax label
+				if ( $method->get_shipping_tax() > 0 && ! wc_prices_include_tax() ) {
+					$method_costs .= ' <small class="tax_label">' . WC()->countries->inc_tax_or_vat() . '</small>';
+				}
+			}
+			// Otherwise get shipping method costs excluding tax
+			else {
+				$method_costs = wcs_cart_price_string( $method->cost, $recurring_cart );
+
+				// Maybe append the exclusive tax label
+				if ( $method->get_shipping_tax() > 0 && wc_prices_include_tax() ) {
+					$method_costs .= ' <small class="tax_label">' . WC()->countries->ex_tax_or_vat() . '</small>';
+				}
+			}
+		}
+		// Otherwise, handle zero-cost display based on setting
+		else {
+			$method_costs = FluidCheckout_Steps::instance()->get_zero_cost_shipping_cost_html();
+		}
+
+		/**
+		 * Filters the shipping method option price.
+		 *
+		 * @since 3.0.2
+		 *
+		 * @param mixed            $method_costs Method costs.
+		 * @param WC_Shipping_Rate $method       Method.
+		 */
+		$method_costs = apply_filters( 'fc_shipping_method_option_price', $method_costs, $method );
+
+		return $method_costs;
+	}
+
+	/**
 	 * Get shipping method label for a subscription plan.
 	 *
 	 * @param  string         $cart   The recurring cart object.
@@ -397,48 +493,17 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 			$label .= sprintf( apply_filters( 'fc_shipping_method_option_image_markup', '<span class="shipping-method__option-image">%s</span>', $method, $method_image_html ), $method_image_html );
 		}
 
-		// Get shipping method costs settings
-		/**
-		 * Filters the shipping method has cost.
-		 *
-		 * @since 3.0.2
-		 *
-		 * @param mixed            $value  Value to filter.
-		 * @param WC_Shipping_Rate $method Method.
-		 */
-		$has_cost  = apply_filters( 'fc_shipping_method_has_cost', 0 < $method->cost, $method );
-		$hide_cost = ! $has_cost && in_array( $method->get_method_id(), array( 'free_shipping', 'local_pickup' ), true );
+		// Get shipping method cost HTML
+		$method_costs = $this->get_recurring_shipping_method_cost_html( $recurring_cart, $method );
+
+		// Maybe hide zero-cost in the shipping methods list when the setting is "hidden"
+		$has_cost = FluidCheckout_Steps::instance()->has_shipping_method_cost( $method );
+		if ( ! $has_cost && 'hidden' === FluidCheckout_Steps::instance()->get_shipping_methods_zero_cost_display_mode() ) {
+			$method_costs = '';
+		}
 
 		// Maybe add shipping method costs to label
-		if ( $has_cost && ! $hide_cost ) {
-			$method_costs = '';
-
-			// Maybe get shipping method costs including tax
-			if ( WC()->cart->display_prices_including_tax() ) {
-				$method_costs = wcs_cart_price_string( $method->cost + $method->get_shipping_tax(), $recurring_cart );
-				if ( $method->get_shipping_tax() > 0 && ! wc_prices_include_tax() ) {
-					$method_costs .= ' <small class="tax_label">' . WC()->countries->inc_tax_or_vat() . '</small>';
-				}
-			}
-			// Otherwise get shipping method costs excluding tax
-			else {
-				$method_costs = wcs_cart_price_string( $method->cost, $recurring_cart );
-				if ( $method->get_shipping_tax() > 0 && wc_prices_include_tax() ) {
-					$method_costs .= ' <small class="tax_label">' . WC()->countries->ex_tax_or_vat() . '</small>';
-				}
-			}
-
-			// Allow developers to change the shipping method costs
-			/**
-			 * Filters the shipping method option price.
-			 *
-			 * @since 3.0.2
-			 *
-			 * @param mixed            $method_costs Method costs.
-			 * @param WC_Shipping_Rate $method       Method.
-			 */
-			$method_costs = apply_filters( 'fc_shipping_method_option_price', $method_costs, $method );
-
+		if ( ! empty( $method_costs ) ) {
 			// Add shipping method costs to label
 			/**
 			 * Filters the HTML for the shipping method option price.
@@ -746,8 +811,20 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 					$shipping_subtotal += $shipping_tax;
 				}
 
-				// Get formatted shipping subtotal
-				$shipping_subtotal = wcs_cart_price_string( wc_price( $shipping_subtotal ), $recurring_cart );
+				// Format a positive shipping subtotal, including the billing period
+				if ( 0 < (float) $shipping_subtotal ) {
+					$shipping_subtotal = wc_price( $shipping_subtotal );
+					$shipping_subtotal = wcs_cart_price_string( $shipping_subtotal, $recurring_cart );
+				}
+				// Otherwise show the zero-cost setting, and keep "Free" without a billing period
+				else {
+					$shipping_subtotal = FluidCheckout_Steps::instance()->get_zero_cost_shipping_cost_html();
+
+					// Maybe append the billing period for a formatted zero amount
+					if ( 'free' !== FluidCheckout_Steps::instance()->get_shipping_methods_zero_cost_display_mode() ) {
+						$shipping_subtotal = wcs_cart_price_string( $shipping_subtotal, $recurring_cart );
+					}
+				}
 			}
 
 			// Output the shipping subtotal row
@@ -889,7 +966,7 @@ class FluidCheckout_WooCommerceSubscriptions extends FluidCheckout {
 
 			// Get label for the chosen shipping method
 			$method = $available_methods && array_key_exists( $chosen_recurring_method, $available_methods ) ? $available_methods[ $chosen_recurring_method ] : null;
-			$chosen_method_label = $method ? wc_cart_totals_shipping_method_label( $method ) : __( 'Not selected yet.', 'fluid-checkout' );
+			$chosen_method_label = $method ? FluidCheckout_Steps::instance()->get_substep_shipping_method_label( $method ) : __( 'Not selected yet.', 'fluid-checkout' );
 			/**
 			 * Filters the label for the shipping method substep text chosen method.
 			 *

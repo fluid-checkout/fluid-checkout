@@ -92,6 +92,9 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		// CPT
 		add_action( 'init', array( $this, 'register_settings_profile_post_type' ), 5 );
 
+		// Lite forces the zero-cost shipping display until PRO removes this filter
+		add_filter( 'pre_option_fc_shipping_methods_zero_cost_display', array( $this, 'set_option_shipping_methods_zero_cost_display' ), 10, 3 );
+
 		// Migration and pre_option bootstrap
 		add_action( 'init', array( $this, 'maybe_migrate_legacy_options' ), 6 );
 		add_action( 'init', array( $this, 'maybe_migrate_gaa_api_key_to_sitewide_options' ), 6 );
@@ -178,6 +181,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 
 			// =============================== FORM FIELDS ===============================
 			'fc_shipping_methods_substep_position'                          => 'before_shipping_address',
+			'fc_shipping_methods_zero_cost_display'                         => 'hidden',
 			'fc_pro_checkout_billing_address_position'                      => 'step_after_shipping',
 			'fc_default_to_billing_same_as_shipping'                        => 'yes',
 			'fc_shipping_company_field_visibility'                          => 'optional',
@@ -839,6 +843,21 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		return $value;
 	}
 
+	/**
+	 * Force the option value for zero-cost shipping methods display when only Lite plugin is activated.
+	 *
+	 * PRO removes this filter so the saved value is used. The same value is forced through `force_lite_option_values()` for settings reads.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param  mixed   $pre_option   The value to return instead of the option value.
+	 * @param  string  $option       Option name.
+	 * @param  mixed   $default      The fallback value to return if the option does not exist.
+	 */
+	public function set_option_shipping_methods_zero_cost_display( $pre_option, $option, $default ) {
+		return $this->get_option_default( 'fc_shipping_methods_zero_cost_display' );
+	}
+
 
 
 	/**
@@ -957,6 +976,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		$values[ 'fc_pro_checkout_edit_cart_replace_edit_cart_link' ] = $this->get_option_default( 'fc_pro_checkout_edit_cart_replace_edit_cart_link' );
 		$values[ 'fc_pro_checkout_coupon_codes_position' ] = $this->get_option_default( 'fc_pro_checkout_coupon_codes_position' );
 		$values[ 'fc_pro_checkout_billing_address_position' ] = $this->get_option_default( 'fc_pro_checkout_billing_address_position' );
+		$values[ 'fc_shipping_methods_zero_cost_display' ] = $this->get_option_default( 'fc_shipping_methods_zero_cost_display' );
 
 		// Keep Lite-safe mobile order summary positions, otherwise fall back to the Lite default
 		$order_summary_mobile = array_key_exists( 'fc_pro_checkout_order_summary_position_mobile', $values ) ? $values[ 'fc_pro_checkout_order_summary_position_mobile' ] : $this->get_option_default( 'fc_pro_checkout_order_summary_position_mobile' );

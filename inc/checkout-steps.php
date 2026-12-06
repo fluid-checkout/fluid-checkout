@@ -149,6 +149,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_shipping_method_title_fragment' ), 10 );
 		add_filter( 'woocommerce_shipping_chosen_method', array( $this, 'maybe_prevent_autoselect_shipping_method' ), 10, 3 );
 		add_filter( 'fc_shipping_method_option_description' , array( $this, 'maybe_add_shipping_method_option_description' ), 10, 2 );
+		add_filter( 'woocommerce_get_order_item_totals', array( $this, 'maybe_change_order_item_totals_shipping_row' ), 20, 3 );
 		add_action( 'fc_shipping_methods_after_packages_inside', array( $this, 'output_substep_state_hidden_fields_shipping_methods' ), 10 );
 		add_filter( 'fc_substep_shipping_method_attributes', array( $this, 'change_substep_attributes_shipping_method' ), 20, 2 ); // Match shipping address visibility filter priority
 
@@ -563,6 +564,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 		remove_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_shipping_method_title_fragment' ), 10 );
 		remove_filter( 'woocommerce_shipping_chosen_method', array( $this, 'maybe_prevent_autoselect_shipping_method' ), 10 );
 		remove_filter( 'fc_shipping_method_option_description' , array( $this, 'maybe_add_shipping_method_option_description' ), 10 );
+		remove_filter( 'woocommerce_get_order_item_totals', array( $this, 'maybe_change_order_item_totals_shipping_row' ), 20 );
 		remove_action( 'fc_shipping_methods_after_packages_inside', array( $this, 'output_substep_state_hidden_fields_shipping_methods' ), 10 );
 		remove_filter( 'fc_substep_shipping_method_attributes', array( $this, 'change_substep_attributes_shipping_method' ), 20 );
 
@@ -1398,6 +1400,63 @@ class FluidCheckout_Steps extends FluidCheckout {
 	 */
 	public function is_cart_page_or_fragment() {
 		return FluidCheckout_Utils::instance()->is_cart_page_or_fragment();
+	}
+
+
+
+	/**
+	 * Returns whether zero-cost shipping should apply to order totals tables.
+	 *
+	 * @since 5.1.0
+	 */
+	public function is_zero_cost_shipping_order_totals_context() {
+		// Get whether on the order pay page
+		$is_order_pay_page = class_exists( 'FluidCheckout_PRO_OrderPayPage' ) && FluidCheckout_PRO_OrderPayPage::instance()->is_order_pay_page_or_fragment();
+
+		// Cart, checkout, or order pay pages and fragments
+		if ( $this->is_cart_page_or_fragment() || $this->is_checkout_page_or_fragment() || $is_order_pay_page ) {
+			return true;
+		}
+
+		// Order received (thank you) page
+		if ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) {
+			return true;
+		}
+
+		// View order page (my account)
+		if ( function_exists( 'is_view_order_page' ) && is_view_order_page() ) {
+			return true;
+		}
+
+		// WooCommerce order emails
+		if ( doing_action( 'woocommerce_email_order_details' ) ) {
+			return true;
+		}
+
+		// Otherwise, return `false`
+		return false;
+	}
+
+	/**
+	 * Returns whether the shipping total is greater than zero.
+	 *
+	 * When prices are displayed including tax, shipping tax is included in the comparison.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param  float  $shipping_total                 Shipping total excluding tax.
+	 * @param  float  $shipping_tax                   Shipping tax amount.
+	 * @param  bool   $display_prices_including_tax   Whether prices are displayed including tax.
+	 */
+	public function is_shipping_total_greater_than_zero( $shipping_total, $shipping_tax = 0, $display_prices_including_tax = false ) {
+		$amount = (float) $shipping_total;
+
+		// Maybe add shipping tax to the total
+		if ( $display_prices_including_tax ) {
+			$amount += (float) $shipping_tax;
+		}
+
+		return 0 < $amount;
 	}
 
 
@@ -5507,7 +5566,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 			$available_methods = $this->get_available_shipping_methods( $package['rates'], $package );
 			$chosen_method = isset( WC()->session->chosen_shipping_methods[ $package_index ] ) ? WC()->session->chosen_shipping_methods[ $package_index ] : '';
 			$method = $available_methods && array_key_exists( $chosen_method, $available_methods ) ? $available_methods[ $chosen_method ] : null;
-			$chosen_method_label = $method ? wc_cart_totals_shipping_method_label( $method ) : __( 'Not selected yet.', 'fluid-checkout' );
+			$chosen_method_label = $method ? $this->get_substep_shipping_method_label( $method ) : __( 'Not selected yet.', 'fluid-checkout' );
 			/**
 			 * Filters the label for the shipping method substep text chosen method.
 			 *
@@ -6397,7 +6456,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 	public function get_cart_shipping_methods_label( $method ) {
 		// Initialize label variable
 		$label = '';
-		
+
 		// Get method label
 		/**
 		 * Filters the label markup of a shipping method option.
@@ -6432,49 +6491,16 @@ class FluidCheckout_Steps extends FluidCheckout {
 			$label .= sprintf( apply_filters( 'fc_shipping_method_option_image_markup', '<span class="shipping-method__option-image">%s</span>', $method, $method_image_html ), $method_image_html );
 		}
 
-		// Get shipping method costs settings
-		/**
-		 * Filters the shipping method has cost.
-		 *
-		 * @since 3.0.2
-		 *
-		 * @param mixed            $value  Value to filter.
-		 * @param WC_Shipping_Rate $method Method.
-		 */
-		$has_cost  = apply_filters( 'fc_shipping_method_has_cost', 0 < $method->cost, $method );
-		$hide_cost = ! $has_cost && in_array( $method->get_method_id(), array( 'free_shipping', 'local_pickup' ), true );
+		// Get shipping method cost HTML
+		$method_costs = $this->get_shipping_method_cost_html( $method );
+
+		// Maybe hide zero-cost in the shipping methods list when the setting is "hidden"
+		if ( ! $this->has_shipping_method_cost( $method ) && 'hidden' === $this->get_shipping_methods_zero_cost_display_mode() ) {
+			$method_costs = '';
+		}
 
 		// Maybe add shipping method costs to label
-		if ( $has_cost && ! $hide_cost ) {
-			$method_costs = '';
-
-			// Maybe get shipping method costs including tax
-			if ( WC()->cart->display_prices_including_tax() ) {
-				$method_costs = wc_price( $method->cost + $method->get_shipping_tax() );
-				if ( $method->get_shipping_tax() > 0 && ! wc_prices_include_tax() ) {
-					$method_costs .= ' <small class="tax_label">' . WC()->countries->inc_tax_or_vat() . '</small>';
-				}
-			}
-			// Otherwise get shipping method costs excluding tax
-			else {
-				$method_costs = wc_price( $method->cost );
-				if ( $method->get_shipping_tax() > 0 && wc_prices_include_tax() ) {
-					$method_costs .= ' <small class="tax_label">' . WC()->countries->ex_tax_or_vat() . '</small>';
-				}
-			}
-
-			// Allow developers to change the shipping method costs
-			/**
-			 * Filters the shipping method option price.
-			 *
-			 * @since 3.0.2
-			 *
-			 * @param mixed            $method_costs Method costs.
-			 * @param WC_Shipping_Rate $method       Method.
-			 */
-			$method_costs = apply_filters( 'fc_shipping_method_option_price', $method_costs, $method );
-
-			// Add shipping method costs to label
+		if ( ! empty( $method_costs ) ) {
 			/**
 			 * Filters the HTML for the shipping method option price.
 			 *
@@ -6489,6 +6515,262 @@ class FluidCheckout_Steps extends FluidCheckout {
 
 		return $label;
 	}
+
+
+
+	/**
+	 * Returns whether the shipping method has a cost.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param  WC_Shipping_Rate  $method  Shipping method rate data.
+	 */
+	public function has_shipping_method_cost( $method ) {
+		/**
+		 * Filters whether the shipping method has a cost.
+		 *
+		 * @since 3.0.2
+		 *
+		 * @param WC_Shipping_Rate $method Shipping method rate data.
+		 */
+		return (bool) apply_filters( 'fc_shipping_method_has_cost', 0 < $method->cost, $method );
+	}
+
+
+
+	/**
+	 * Get the display mode for zero-cost shipping costs across Fluid Checkout.
+	 *
+	 * The default is `hidden`. That keeps today's Lite output: the shipping methods list hides a zero cost, and the order summary still shows a formatted 0.00 amount.
+	 *
+	 * @since 5.1.0
+	 */
+	public function get_shipping_methods_zero_cost_display_mode() {
+		// Define accepted values
+		$accepted_values = array( 'hidden', 'amount', 'free' );
+
+		// Get display mode
+		$display_mode = FluidCheckout_Settings::instance()->get_option( 'fc_shipping_methods_zero_cost_display' );
+
+		// Maybe fall back to the default when the saved value is not one of the accepted modes
+		if ( ! in_array( $display_mode, $accepted_values, true ) ) {
+			$display_mode = FluidCheckout_Settings::instance()->get_option_default( 'fc_shipping_methods_zero_cost_display' );
+		}
+
+		// Return display mode
+		return $display_mode;
+	}
+
+
+
+	/**
+	 * Get the zero-cost shipping cost HTML based on the display setting.
+	 *
+	 * For the "hidden" setting, this still returns a formatted "0.00" for order summary and other non-list surfaces.
+	 * Callers that render the shipping methods list should hide the cost separately when the setting is "hidden".
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param string|null $currency Optional. Order currency code.
+	 *
+	 * @return string Cost HTML for "0.00" or "Free".
+	 */
+	public function get_zero_cost_shipping_cost_html( $currency = null ) {
+		$display_mode = $this->get_shipping_methods_zero_cost_display_mode();
+
+		// Maybe return free label
+		if ( 'free' === $display_mode ) {
+			return esc_html__( 'Free', 'fluid-checkout' );
+		}
+
+		// Otherwise, return formatted zero amount (for "amount" and "hidden" modes)
+		$price_args = null !== $currency ? array( 'currency' => $currency ) : array();
+		return wc_price( 0, $price_args );
+	}
+
+
+
+	/**
+	 * Maybe change the shipping row on order totals tables for zero-cost shipping.
+	 *
+	 * The Lite default, "hidden", leaves WooCommerce's shipping row unchanged.
+	 * "0.00" and "Free" replace that row. When the setting is "Free" and the shipping row is missing on a shippable order, the shipping row is added.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param array    $total_rows  Order totals rows.
+	 * @param WC_Order $order       Order object.
+	 * @param string   $tax_display Tax display mode.
+	 *
+	 * @return array Order totals rows.
+	 */
+	public function maybe_change_order_item_totals_shipping_row( $total_rows, $order, $tax_display ) {
+		// Bail if not on a supported Fluid Checkout order totals context
+		if ( ! $this->is_zero_cost_shipping_order_totals_context() ) { return $total_rows; }
+
+		// Bail when the Lite default leaves the WooCommerce shipping row unchanged
+		if ( 'hidden' === $this->get_shipping_methods_zero_cost_display_mode() ) { return $total_rows; }
+
+		// Bail if order has shipping costs
+		if ( $this->is_shipping_total_greater_than_zero( $order->get_shipping_total(), $order->get_shipping_tax(), 'incl' === $tax_display ) ) { return $total_rows; }
+
+		// Get zero-cost shipping cost HTML
+		$shipping_value = $this->get_zero_cost_shipping_cost_html( $order->get_currency() );
+
+		// Maybe add the shipping totals row when missing and the setting is "Free"
+		if ( ! array_key_exists( 'shipping', $total_rows ) ) {
+			// Bail if not free mode
+			if ( 'free' !== $this->get_shipping_methods_zero_cost_display_mode() ) { return $total_rows; }
+
+			// Bail if order does not need shipping
+			if ( ! method_exists( $order, 'needs_shipping' ) || ! $order->needs_shipping() ) { return $total_rows; }
+
+			// Insert shipping row after discount or subtotal when possible
+			$shipping_row = array(
+				'type'  => 'shipping',
+				'label' => __( 'Shipping:', 'woocommerce' ),
+				'value' => $shipping_value,
+			);
+			return $this->insert_order_item_totals_shipping_row( $total_rows, $shipping_row );
+		}
+
+		// Replace WooCommerce shipping value with "0.00" or "Free"
+		$total_rows[ 'shipping' ][ 'value' ] = $shipping_value;
+
+		return $total_rows;
+	}
+
+	/**
+	 * Insert a shipping row into order totals in the usual WooCommerce position.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param array $total_rows   Order totals rows.
+	 * @param array $shipping_row Shipping row data.
+	 *
+	 * @return array Order totals rows.
+	 */
+	public function insert_order_item_totals_shipping_row( $total_rows, $shipping_row ) {
+		// Determine key to insert after (discount, otherwise subtotal)
+		$insert_after = null;
+
+		// Insert after the discount row when that row exists
+		if ( array_key_exists( 'discount', $total_rows ) ) {
+			$insert_after = 'discount';
+		}
+		// Otherwise insert after the subtotal
+		elseif ( array_key_exists( 'cart_subtotal', $total_rows ) ) {
+			$insert_after = 'cart_subtotal';
+		}
+
+		// Maybe rebuild rows with shipping inserted after the chosen key
+		if ( null !== $insert_after ) {
+			$new_total_rows = array();
+			foreach ( $total_rows as $key => $row ) {
+				$new_total_rows[ $key ] = $row;
+				if ( $key === $insert_after ) {
+					$new_total_rows[ 'shipping' ] = $shipping_row;
+				}
+			}
+			return $new_total_rows;
+		}
+
+		// Otherwise, append shipping row
+		$total_rows[ 'shipping' ] = $shipping_row;
+		return $total_rows;
+	}
+
+
+
+	/**
+	 * Get the shipping cost HTML for Fluid Checkout areas that display shipping method costs.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param WC_Shipping_Rate $method Shipping method rate data.
+	 *
+	 * @return string Cost HTML.
+	 */
+	public function get_shipping_method_cost_html( $method ) {
+		// Get whether shipping method has costs
+		$has_cost = $this->has_shipping_method_cost( $method );
+
+		// Initialize cost HTML variable
+		$method_costs = '';
+
+		// Maybe get shipping method costs including tax
+		if ( $has_cost ) {
+			// Prices displayed including tax
+			if ( WC()->cart->display_prices_including_tax() ) {
+				$method_costs = wc_price( $method->cost + $method->get_shipping_tax() );
+
+				// Maybe append the inclusive tax label
+				if ( $method->get_shipping_tax() > 0 && ! wc_prices_include_tax() ) {
+					$method_costs .= ' <small class="tax_label">' . WC()->countries->inc_tax_or_vat() . '</small>';
+				}
+			}
+			// Otherwise get shipping method costs excluding tax
+			else {
+				$method_costs = wc_price( $method->cost );
+
+				// Maybe append the exclusive tax label
+				if ( $method->get_shipping_tax() > 0 && wc_prices_include_tax() ) {
+					$method_costs .= ' <small class="tax_label">' . WC()->countries->ex_tax_or_vat() . '</small>';
+				}
+			}
+		}
+		// Otherwise, handle zero-cost display based on setting
+		else {
+			$method_costs = $this->get_zero_cost_shipping_cost_html();
+		}
+
+		/**
+		 * Filters the shipping method option price.
+		 *
+		 * @since 3.0.2
+		 *
+		 * @param mixed            $method_costs Method costs.
+		 * @param WC_Shipping_Rate $method       Method.
+		 */
+		$method_costs = apply_filters( 'fc_shipping_method_option_price', $method_costs, $method );
+
+		return $method_costs;
+	}
+
+
+
+	/**
+	 * Get the shipping method label for substep review text.
+	 *
+	 * Paid methods, and zero-cost methods while the Lite default "hidden" setting is active, keep WooCommerce's label.
+	 *
+	 * @since 5.1.0
+	 *
+	 * @param WC_Shipping_Rate $method Shipping method rate data.
+	 *
+	 * @return string Shipping method label with cost.
+	 */
+	public function get_substep_shipping_method_label( $method ) {
+		// Keep WooCommerce's label for paid methods and for the Lite default that hides a zero cost
+		if ( $this->has_shipping_method_cost( $method ) || 'hidden' === $this->get_shipping_methods_zero_cost_display_mode() ) {
+			return wc_cart_totals_shipping_method_label( $method );
+		}
+
+		// Start from the method name
+		$label = $method->get_label();
+
+		// Get the zero-cost text for the "amount" and "free" settings
+		$method_costs = $this->get_shipping_method_cost_html( $method );
+
+		// Maybe append the zero-cost text
+		if ( ! empty( $method_costs ) ) {
+			$label .= ': ' . $method_costs;
+		}
+
+		return $label;
+	}
+
+
 
 	/**
 	 * Get the shipping methods .
@@ -8919,6 +9201,21 @@ class FluidCheckout_Steps extends FluidCheckout {
 				$product_names = apply_filters( 'woocommerce_shipping_package_details_array', $product_names, $package );
 			}
 
+			/**
+			 * Filters the order summary shipping package name.
+			 *
+			 * @since 3.0.4
+			 *
+			 * @param string           $package_name  Package name.
+			 * @param WC_Shipping_Rate $method        Method.
+			 * @param int              $package_index Zero-based package index.
+			 * @param array            $package       Shipping package data.
+			 */
+			$package_name = apply_filters( 'fc_order_summary_shipping_package_name', $package_name, $method, $package_index, $package );
+
+			// Get formatted shipping price
+			$formatted_shipping_price = $method ? $this->get_cart_totals_shipping_method_label( $method, $package_index, $package, $package_name ) : '';
+
 			wc_get_template(
 				'checkout/review-order-shipping.php',
 				array(
@@ -8927,18 +9224,8 @@ class FluidCheckout_Steps extends FluidCheckout {
 					'show_package_details'     => count( $packages ) > 1,
 					'show_shipping_calculator' => is_cart() && apply_filters( 'woocommerce_shipping_show_shipping_calculator', $first, $package_index, $package ),
 					'package_details'          => implode( ', ', $product_names ),
-					/**
-					 * Filters the order summary shipping package name.
-					 *
-					 * @since 3.0.4
-					 *
-					 * @param string           $package_name  Package name.
-					 * @param WC_Shipping_Rate $method        Method.
-					 * @param int              $package_index Zero-based package index.
-					 * @param array            $package       Shipping package data.
-					 */
-					'package_name'             => apply_filters( 'fc_order_summary_shipping_package_name', $package_name, $method, $package_index, $package ),
-					'formatted_shipping_price' => $this->get_cart_totals_shipping_method_label( $method, $package, $package_index ),
+					'package_name'             => $package_name,
+					'formatted_shipping_price' => $formatted_shipping_price,
 					'index'                    => $package_index,
 					'chosen_method'            => $chosen_method,
 					'method'                   => $method,
@@ -9002,6 +9289,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 	 * @param  WC_Shipping_Rate  $method         Shipping method rate data.
 	 * @param  int               $package_index  Package index.
 	 * @param  array             $package        Package data.
+	 * @param  string            $package_name   Shipping package name.
 	 *
 	 * @return  string                  Shipping method label with only the cost.
 	 */
@@ -9014,7 +9302,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 		$shipping_total_label = wc_cart_totals_shipping_method_label( $method );
 
 		// Get whether shipping method has costs
-		$has_cost  = 0 < $method->cost;
+		$has_cost = $this->has_shipping_method_cost( $method );
 
 		// Maybe remove the shipping method label, leaving only the cost
 		if ( $has_cost ) {
@@ -9022,9 +9310,9 @@ class FluidCheckout_Steps extends FluidCheckout {
 			$method_label = $method->get_label();
 			$shipping_total_label = str_replace( $method_label.': ', '', $shipping_total_label );
 		}
-		// Otherwise, show price as zero if shipping method has no cost
+		// Otherwise, show only the zero-cost setting text ("0.00" or "Free")
 		else {
-			$shipping_total_label = wc_price( 0 );
+			$shipping_total_label = $this->get_shipping_method_cost_html( $method );
 		}
 
 		// Filter the shipping method label

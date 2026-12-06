@@ -411,11 +411,14 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
+* Added: Setting to show a zero shipping cost as a formatted 0.00 amount or as "Free" on the cart, checkout, order pay, thank you, and view order pages, and in order emails. With only Lite active, the shipping methods list still hides that cost and the order summary still shows the formatted 0.00 amount.
 * Improved: Compatibility with Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
 * Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
 * Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.
 * Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
 * Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
+* Improved: Compatibility with plugin WooCommerce Subscriptions. Shipping and tax totals for subscriptions now follow the same layout, and a zero shipping cost follows the same display setting as other orders.
+* Improved: Parent subscription orders label the shipping row "Initial Shipment" when zero-cost shipping is set to a formatted 0.00 amount or "Free".
 * Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
 * Fixed: Compatibility with theme Woodmart. Keep the sticky order summary and progress bar below the theme sticky header when the site header is shown at checkout.
 * Fixed: Compatibility with plugin Aelia Currency Switcher. Prevent an infinite recursion when the design editor loads the Order pay preview, which exhausted PHP memory.

@@ -662,6 +662,22 @@ class FluidCheckout_Settings_Checkout {
 					),
 
 					array(
+						'title'                 => __( 'Shipping costs', 'fluid-checkout' ),
+						'desc'                  => __( 'How to display shipping costs when the cost is zero.', 'fluid-checkout' ),
+						'desc_tip'              => __( 'Hide the cost in the shipping methods list, show a formatted 0.00 amount, or show "Free". Showing the amount or "Free" requires Fluid Checkout PRO. With only Lite active, the list hides the cost and the order summary still shows the formatted 0.00 amount.', 'fluid-checkout' ),
+						'id'                    => 'fc_shipping_methods_zero_cost_display',
+						'requires'              => 'pro',
+						'type'                  => 'fc_select',
+						'options'               => array(
+							'hidden' => array( 'label' => __( '"0.00" formatted amount, but hidden in the shipping methods list', 'fluid-checkout' ) ),
+							'amount' => array( 'label' => FluidCheckout_Admin::instance()->get_pro_feature_option_html( true ) . __( '"0.00" formatted amount', 'fluid-checkout' ), 'disabled' => true ),
+							'free'   => array( 'label' => FluidCheckout_Admin::instance()->get_pro_feature_option_html( true ) . _x( '"Free" label', 'shipping method cost', 'fluid-checkout' ), 'disabled' => true ),
+						),
+						'default'               => FluidCheckout_Settings::instance()->get_option_default( 'fc_shipping_methods_zero_cost_display' ),
+						'autoload'              => false,
+					),
+
+					array(
 						'title'                 => __( 'Company name field for shipping address', 'fluid-checkout' ),
 						'desc_tip'              => __( 'Change visibility for the company name field for the shipping address section on the checkout form.', 'fluid-checkout' ),
 						'id'                    => 'fc_shipping_company_field_visibility',
