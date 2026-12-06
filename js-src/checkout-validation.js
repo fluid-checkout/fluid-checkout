@@ -51,6 +51,7 @@
 		typeRequiredSelector:                    '.validate-required',
 		typeEmailSelector:                       '.validate-email',
 		typePostcodeSelector:                    '.validate-postcode',
+		postcodeTextInputSelector:               '.validate-postcode input.input-text, .validate-postcode input[type="text"]',
 		typeConfirmationSelector:                '[data-confirm-with]',
 		typeShippingMethodSelector:              '.shipping-method__package',
 
@@ -338,24 +339,17 @@
 
 
 	/**
-	 * Whether postcode contains characters disallowed by WooCommerce WC_Validation::is_postcode.
+	 * Whether a postcode contains characters WooCommerce rejects before country rules run.
+	 *
+	 * @param   {string}  postcode  Postcode to check.
+	 * @return  {boolean}           True when characters outside letters, digits, spaces, and hyphens remain.
 	 */
 	var hasDisallowedPostcodeCharacters = function( postcode ) {
-		if ( null == postcode ) { return false; }
-		var stripped = String( postcode ).replace( /[\s\-A-Za-z0-9]/g, '' );
-		return stripped.length > 0;
-	};
+		// Bail if postcode is missing
+		if ( null === postcode || 'undefined' === typeof postcode ) { return false; }
 
-	/**
-	 * Normalize a pattern for RegExp( pattern ): PHP may pass PCRE with / delimiters; filters might too.
-	 */
-	var jsRegexBody = function( pattern ) {
-		if ( typeof pattern !== 'string' ) { return pattern; }
-		if ( pattern.length >= 2 && pattern.charAt( 0 ) === '/' ) {
-			var end = pattern.lastIndexOf( '/' );
-			if ( end > 1 ) { return pattern.substring( 1, end ); }
-		}
-		return pattern;
+		var stripped = String( postcode ).replace( /[\s\-A-Za-z0-9]/g, '' );
+		return stripped.trim().length > 0;
 	};
 
 	/**
@@ -372,17 +366,20 @@
 		// Initialize country selector
 		var countrySelector = null;
 
-		// Check if field is a billing or shipping postcode field
+		// Billing postcode field
 		if ( id.indexOf( 'billing_' ) === 0 || name.indexOf( 'billing_' ) === 0 ) {
-			// Billing postcode field
 			countrySelector = _settings.billingCountrySelector;
-		} else if ( id.indexOf( 'shipping_' ) === 0 || name.indexOf( 'shipping_' ) === 0 ) {
-			// Shipping postcode field
+		}
+		// Shipping postcode field
+		else if ( id.indexOf( 'shipping_' ) === 0 || name.indexOf( 'shipping_' ) === 0 ) {
 			countrySelector = _settings.shippingCountrySelector;
-		} else {
-			// Not billing_/shipping_: custom {prefix}_postcode (pickup_, plugin fields, etc.)
+		}
+		// Custom {prefix}_postcode fields (pickup_, plugin fields, and similar)
+		else {
 			var customMatch = id.match( /^(.+)_postcode$/ ) || name.match( /^(.+)_postcode$/ );
 			var customPrefix = customMatch && customMatch[ 1 ] ? customMatch[ 1 ] : '';
+
+			// Maybe build the country selector from the field prefix
 			if ( customPrefix ) {
 				countrySelector = _settings.customCountrySelectorTemplate.replace( /###PREFIX###/g, customPrefix );
 			}
@@ -424,71 +421,73 @@
 
 
 	/**
-	 * GB: valid if any gbPattern matches (mirrors WC_Validation::is_gb_postcode).
+	 * Normalize a postcode the same way the matching WooCommerce rule does.
+	 *
+	 * @param   {string}  postcode        Postcode to normalize.
+	 * @param   {string}  normalization   Normalization name from the country rule.
+	 * @return  {string}                  Normalized postcode.
 	 */
-	var isGbPostcodeValidForRules = function( postcode, rules ) {
-		// Normalize postcode
-		var normalized = String( postcode ).toLowerCase().replace( /\s/g, '' );
+	var normalizePostcodeForRule = function( postcode, normalization ) {
+		var value = String( postcode );
 
-		// Get GB patterns
-		var patterns = rules.gbPatterns || [];
-
-		for ( var patternIndex = 0; patternIndex < patterns.length; patternIndex++ ) {
-			try {
-				if ( new RegExp( jsRegexBody( patterns[ patternIndex ] ) ).test( normalized ) ) { return true; }
-			}
-			catch ( err ) {
-				// Continue with the remaining patterns.
-			}
+		// Remove spaces only, same as WooCommerce removeSpaces
+		if ( 'removeSpaces' === normalization ) {
+			return value.replace( / /g, '' );
 		}
-		return false;
+
+		// Remove spaces and hyphens after trimming, same as WooCommerce removeSpacesAndHyphens
+		if ( 'removeSpacesAndHyphens' === normalization ) {
+			return value.trim().replace( /[\s\-]/g, '' );
+		}
+
+		// Same steps as wc_normalize_postcode(), used by older Ireland rules
+		if ( 'wcNormalize' === normalization ) {
+			return value.trim().toUpperCase().replace( /[\s\-]/g, '' );
+		}
+
+		return value;
 	};
 
-
 	/**
-	 * IE: optional ieRegex on rules; invalid regex fails open (same as server leniency).
+	 * Whether a postcode matches one country rule from WooCommerce.
+	 *
+	 * Case-insensitive patterns, including NL and CA, use the rule flag instead of a global flag. The value is not trimmed unless that rule's normalization says so.
+	 *
+	 * @param   {string}  postcode  Postcode to check.
+	 * @param   {Object}  rule      Country rule with pattern, and optional flags, normalization, and anchored.
+	 * @return  {boolean}           True when the postcode matches, or when the pattern cannot be compiled.
 	 */
-	var isIePostcodeValidForRules = function( postcode, rules ) {
-		// Normalize postcode
-		var normalized = String( postcode ).replace( /[\s\-]/g, '' ).toUpperCase();
+	var postcodeMatchesCountryRule = function( postcode, rule ) {
+		// Bail if the rule has no pattern. WooCommerce accepts the value in that case.
+		if ( ! rule || 'string' !== typeof rule.pattern || '' === rule.pattern ) { return true; }
 
-		// Validate postcode
-		try {
-			return new RegExp( jsRegexBody( rules.ieRegex ) ).test( normalized );
+		var subject = normalizePostcodeForRule( postcode, rule.normalization );
+		var expression = rule.pattern;
+
+		// Require the whole postcode to match unless this is a legacy unanchored pattern
+		if ( false !== rule.anchored ) {
+			expression = '^(?:' + rule.pattern + ')$';
 		}
+
+		var flags = 'i' === rule.flags ? 'i' : '';
+
+		// Test the pattern
+		try {
+			return new RegExp( expression, flags ).test( subject );
+		}
+		// Fail open when the pattern cannot be compiled, same as WooCommerce
 		catch ( err ) {
-			// Fail open when the configured pattern is invalid.
 			return true;
 		}
 	};
 
-
 	/**
-	 * Default: per-country regex from rules.countryRegex; missing pattern → valid; bad regex → valid.
-	 */
-	var isDefaultPostcodeValidForRules = function( postcode, country, rules ) {
-		// Get default country regex
-		var raw = ( rules.countryRegex || {} )[ country ];
-
-		// Normalize default country regex
-		var body = jsRegexBody( raw );
-
-		// Bail if default country regex is not valid
-		if ( ! body ) { return true; }
-
-		// Validate postcode
-		try {
-			return new RegExp( body, 'i' ).test( String( postcode ).trim() );
-		}
-		catch ( err ) {
-			// Fail open when the configured pattern is invalid.
-			return true;
-		}
-	};
-
-
-	/**
-	 * True when postcode value matches WooCommerce rules for country (uses fcSettings.postcodeRules).
+	 * Whether a postcode matches the WooCommerce rule for a country.
+	 *
+	 * @param   {string}  postcode  Postcode to check.
+	 * @param   {string}  country   Country code.
+	 * @param   {Object}  rules     Script postcode rules, including countryRules.
+	 * @return  {boolean}           True when WooCommerce would accept the postcode.
 	 */
 	var isPostcodeValidForCountry = function( postcode, country, rules ) {
 		// Bail if rules or country is not valid
@@ -497,18 +496,13 @@
 		// Bail if postcode contains disallowed characters
 		if ( hasDisallowedPostcodeCharacters( postcode ) ) { return false; }
 
-		// Check if country is Great Britain
-		if ( 'GB' === country ) {
-			return isGbPostcodeValidForRules( postcode, rules );
-		}
+		var countryRules = rules.countryRules || {};
+		var rule = countryRules[ country ];
 
-		// Check if country is Ireland and if there is an IE regex
-		if ( 'IE' === country && rules.ieRegex ) {
-			return isIePostcodeValidForRules( postcode, rules );
-		}
+		// Countries without a format rule are accepted
+		if ( ! rule ) { return true; }
 
-		// Check if country is a default country
-		return isDefaultPostcodeValidForRules( postcode, country, rules );
+		return postcodeMatchesCountryRule( postcode, rule );
 	};
 
 
@@ -526,11 +520,14 @@
 		// Get rows
 		var rows = container.querySelectorAll( _settings.typePostcodeSelector );
 
+		// Iterate postcode rows
 		for ( var rowIndex = 0; rowIndex < rows.length; rowIndex++ ) {
 			var row = rows[ rowIndex ];
 
 			// Get input
 			var input = row.querySelector( _settings.textInputSelector );
+
+			// Skip rows without a text input
 			if ( ! input ) { continue; }
 
 			// Get form
@@ -541,14 +538,16 @@
 
 			// Get country code
 			var countryCode = readCountryFieldValue( countryField );
+
+			// Skip rows without a selected country
 			if ( ! countryCode ) { continue; }
 
-			// Check if country code is in numeric countries
+			// Numeric postcode countries use a numeric keyboard
 			if ( numericCountries.indexOf( countryCode ) !== -1 ) {
-				// Set inputmode to numeric
 				input.setAttribute( 'inputmode', 'numeric' );
-			} else {
-				// Set inputmode to text
+			}
+			// Otherwise use a text keyboard
+			else {
 				input.setAttribute( 'inputmode', 'text' );
 			}
 		}
@@ -562,6 +561,7 @@
 	var isPostcodeFieldRow = function( field, formRow, validationEvent ) {
 		// Bail if form row or field does not match postcode selector
 		if ( ! formRow || ! formRow.matches( _settings.typePostcodeSelector ) ) { return false; }
+
 		// Bail if field does not match input.input-text or input[type="text"]
 		if ( ! field.matches( _settings.textInputSelector ) ) { return false; }
 		// Get field id and name
@@ -602,6 +602,8 @@
 
 		// Get country
 		var country = readCountryFieldValue( countryField );
+
+		// Bail if country was not selected
 		if ( ! country ) { return { valid: true }; }
 
 		// Check if postcode is valid for country
@@ -800,8 +802,9 @@
 			updatePostcodeInputModesInContainer( wrapperItem );
 
 			// Get postcode inputs
-			var postcodeInputs = wrapperItem.querySelectorAll( _settings.typePostcodeSelector + ' input.input-text, ' + _settings.typePostcodeSelector + ' input[type="text"]' );
+			var postcodeInputs = wrapperItem.querySelectorAll( _settings.postcodeTextInputSelector );
 
+			// Iterate postcode inputs
 			for ( var postcodeInputIndex = 0; postcodeInputIndex < postcodeInputs.length; postcodeInputIndex++ ) {
 				_publicMethods.validateField( postcodeInputs[ postcodeInputIndex ], 'change', false );
 			}
@@ -816,8 +819,12 @@
 	 */
 	var revalidatePostcodeFieldsInAllForms = function( validationEvent ) {
 		var forms = document.querySelectorAll( _settings.formSelector );
+
+		// Iterate checkout and address forms
 		for ( var formIndex = 0; formIndex < forms.length; formIndex++ ) {
-			var postcodeInputs = forms[ formIndex ].querySelectorAll( _settings.typePostcodeSelector + ' input.input-text, ' + _settings.typePostcodeSelector + ' input[type="text"]' );
+			var postcodeInputs = forms[ formIndex ].querySelectorAll( _settings.postcodeTextInputSelector );
+
+			// Iterate postcode inputs
 			for ( var postcodeInputIndex = 0; postcodeInputIndex < postcodeInputs.length; postcodeInputIndex++ ) {
 				_publicMethods.validateField( postcodeInputs[ postcodeInputIndex ], validationEvent, true );
 			}

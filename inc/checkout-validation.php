@@ -100,10 +100,8 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 * @param array  $classes  Current classes.
 	 */
 	public function add_body_class( $classes ) {
-		$is_checkout_validation = function_exists( 'is_checkout' ) && is_checkout() && ! is_order_received_page() && ! is_checkout_pay_page();
-		$is_account_validation = function_exists( 'is_account_page' ) && function_exists( 'is_wc_endpoint_url' ) && is_account_page() && is_wc_endpoint_url( 'edit-address' );
-
-		if ( ! $is_checkout_validation && ! $is_account_validation ) { return $classes; }
+		// Bail if not on checkout or the edit address page
+		if ( ! $this->should_enqueue_validation_assets() ) { return $classes; }
 
 		return array_merge( $classes, array( 'has-fc-checkout-validation' ) );
 	}
@@ -161,6 +159,7 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 * Maybe enqueue assets.
 	 */
 	public function maybe_enqueue_assets() {
+		// Bail if not on checkout or the edit address page
 		if ( ! $this->should_enqueue_validation_assets() ) { return; }
 
 		$this->enqueue_assets();
@@ -170,8 +169,12 @@ class FluidCheckout_Validation extends FluidCheckout {
 	 * Whether checkout validation scripts should load (checkout or customer account address).
 	 */
 	public function should_enqueue_validation_assets() {
-		if ( function_exists( 'is_checkout' ) && is_checkout() && ! is_order_received_page() && ! is_checkout_pay_page() ) { return true; }
+		// Checkout page or checkout fragment
+		if ( FluidCheckout_Steps::instance()->is_checkout_page_or_fragment() ) { return true; }
+
+		// Edit address endpoint on the account page
 		if ( function_exists( 'is_account_page' ) && function_exists( 'is_wc_endpoint_url' ) && is_account_page() && is_wc_endpoint_url( 'edit-address' ) ) { return true; }
+
 		return false;
 	}
 
@@ -443,88 +446,270 @@ class FluidCheckout_Validation extends FluidCheckout {
 
 
 	/**
-	 * Build postcode validation rules for front-end.
+	 * Check whether a postcode matches WooCommerce's format for a country.
 	 *
-	 * These rules mirror WC_Validation::is_postcode() and WC_Validation::is_gb_postcode().
-	 * Keep them synchronized with WooCommerce whenever its postcode validation rules change.
+	 * WooCommerce 11.2 and newer stores the patterns in PostcodeValidation. Those rules are used when present. Older versions use the fallback rules, which follow WC_Validation::is_postcode() from that era, including case-insensitive NL and CA patterns.
 	 *
-	 * @see WC_Validation::is_postcode()
-	 * @see WC_Validation::is_gb_postcode()
+	 * @param   string  $postcode  Postcode to check.
+	 * @param   string  $country   Country code.
 	 *
-	 * @return array
+	 * @return  bool
 	 */
-	public function get_postcode_validation_rules_for_script() {
-		$country_regex = array(
-			'AT' => '^([0-9]{4})$',
-			'BE' => '^([0-9]{4})$',
-			'CH' => '^([0-9]{4})$',
-			'HU' => '^([0-9]{4})$',
-			'NO' => '^([0-9]{4})$',
-			'BA' => '^([7-8]{1})([0-9]{4})$',
-			'BR' => '^([0-9]{5})([-])?([0-9]{3})$',
-			'DE' => '^([0]{1}[1-9]{1}|[1-9]{1}[0-9]{1})[0-9]{3}$',
-			'DK' => '^(DK-)?([1-24-9]\d{3}|3[0-8]\d{2})$',
-			'ES' => '^([0-9]{5})$',
-			'FI' => '^([0-9]{5})$',
-			'EE' => '^([0-9]{5})$',
-			'FR' => '^([0-9]{5})$',
-			'IT' => '^([0-9]{5})$',
-			'IN' => '^[1-9]{1}[0-9]{2}\s{0,1}[0-9]{3}$',
-			'JP' => '^([0-9]{3})([-]?)([0-9]{4})$',
-			'PT' => '^([0-9]{4})([-])([0-9]{3})$',
-			'PR' => '^([0-9]{5})(-[0-9]{4})?$',
-			'US' => '^([0-9]{5})(-[0-9]{4})?$',
-			'CA' => '^([ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTVWXYZ])([\ ])?(\d[ABCEGHJKLMNPRSTVWXYZ]\d)$',
-			'PL' => '^([0-9]{2})([-])([0-9]{3})$',
-			'NL' => '^([1-9][0-9]{3})(\s?)(?!SA|SD|SS)[A-Z]{2}$',
-			'SI' => '^([1-9][0-9]{3})$',
-			'LI' => '^(94[8-9][0-9])$',
-		);
+	public function is_postcode( $postcode, $country ) {
+		$postcode = (string) $postcode;
+		$country  = (string) $country;
 
-		foreach ( array( 'CZ', 'SE', 'SK' ) as $cc ) {
-			$country_regex[ $cc ] = '^(' . $cc . '-)?([0-9]{3})(\s?)([0-9]{2})$';
-		}
+		// Bail if the postcode contains characters WooCommerce rejects
+		if ( strlen( trim( preg_replace( '/[\s\-A-Za-z0-9]/', '', $postcode ) ) ) > 0 ) { return false; }
 
-		// Pattern body only (no PCRE delimiters) for `new RegExp()` in checkout-validation.js.
-		$ie_regex = '([AC-FHKNPRTV-Y]\d{2}|D6W)[0-9AC-FHKNPRTV-Y]{4}';
+		$country_rules = $this->get_postcode_country_rules();
 
-		$numeric_input_postcode_countries = array(
-			'AT', 'BE', 'CH', 'HU', 'NO', 'BA', 'BR', 'DE', 'ES', 'FI', 'EE', 'FR', 'IT',
-			'IN', 'JP', 'PL', 'PR', 'US', 'SI', 'LI', 'CZ', 'SE', 'SK',
-		);
+		// Countries without a format rule are accepted
+		if ( ! isset( $country_rules[ $country ] ) ) { return true; }
 
-		$rules = array(
-			'countryRegex'              => $country_regex,
-			'ieRegex'                   => $ie_regex,
-			'gbPatterns'                => $this->get_gb_postcode_regex_patterns_for_script(),
-			'numericInputCountries'     => $numeric_input_postcode_countries,
-		);
-
-		return $rules;
+		return $this->postcode_matches_country_rule( $postcode, $country_rules[ $country ] );
 	}
 
+	/**
+	 * Country postcode rules passed to the checkout script.
+	 *
+	 * @return  array
+	 */
+	public function get_postcode_country_rules() {
+		$shared_rules = $this->get_woocommerce_shared_postcode_country_rules();
 
+		// Use WooCommerce's own rules when this version publishes them
+		if ( ! empty( $shared_rules ) ) { return $shared_rules; }
+
+		return $this->get_fallback_postcode_country_rules();
+	}
 
 	/**
-	 * Regex strings for GB postcode validation (same structure as WC_Validation::is_gb_postcode).
+	 * Build postcode validation rules for the front-end script.
 	 *
-	 * @return array
+	 * @return  array
 	 */
-	public function get_gb_postcode_regex_patterns_for_script() {
-		$alpha1 = '[abcdefghijklmnoprstuwyz]';
-		$alpha2 = '[abcdefghklmnopqrstuvwxy]';
-		$alpha3 = '[abcdefghjkpstuw]';
-		$alpha4 = '[abehmnprvwxy]';
-		$alpha5 = '[abdefghjlnpqrstuwxyz]';
+	public function get_postcode_validation_rules_for_script() {
+		return array(
+			'countryRules'          => $this->get_postcode_country_rules(),
+			'numericInputCountries' => $this->get_numeric_input_postcode_countries(),
+		);
+	}
+
+	/**
+	 * Read postcode rules from WooCommerce when it publishes the shared list.
+	 *
+	 * @return  array
+	 */
+	public function get_woocommerce_shared_postcode_country_rules() {
+		$class_name = 'Automattic\WooCommerce\Internal\Utilities\PostcodeValidation';
+
+		// Bail if this WooCommerce version does not publish shared postcode rules
+		if ( ! class_exists( $class_name ) || ! is_callable( array( $class_name, 'get_rules' ) ) ) { return array(); }
+
+		$rules = call_user_func( array( $class_name, 'get_rules' ) );
+
+		// Bail if WooCommerce did not return a rule list
+		if ( ! is_array( $rules ) ) { return array(); }
+
+		return $this->prepare_postcode_country_rules( $rules );
+	}
+
+	/**
+	 * Keep only the pattern fields the checkout script and is_postcode() read.
+	 *
+	 * @param   array  $rules  Country rules from WooCommerce or the fallback list.
+	 *
+	 * @return  array
+	 */
+	public function prepare_postcode_country_rules( $rules ) {
+		$prepared = array();
+
+		// Iterate country rules
+		foreach ( $rules as $country => $rule ) {
+			// Skip rules that are not a pattern for a country code
+			if ( ! is_string( $country ) || ! is_array( $rule ) || empty( $rule['pattern'] ) || ! is_string( $rule['pattern'] ) ) { continue; }
+
+			$entry = array(
+				'pattern' => $rule['pattern'],
+			);
+
+			// Keep the case-insensitive flag when the rule sets it
+			if ( isset( $rule['flags'] ) && 'i' === $rule['flags'] ) {
+				$entry['flags'] = 'i';
+			}
+
+			// Keep normalization applied before the pattern
+			if ( isset( $rule['normalization'] ) && is_string( $rule['normalization'] ) && '' !== $rule['normalization'] ) {
+				$entry['normalization'] = $rule['normalization'];
+			}
+
+			// Keep an explicit unanchored match for legacy fallback rules
+			if ( isset( $rule['anchored'] ) && false === $rule['anchored'] ) {
+				$entry['anchored'] = false;
+			}
+
+			$prepared[ $country ] = $entry;
+		}
+
+		return $prepared;
+	}
+
+	/**
+	 * Postcode rules for WooCommerce versions before the shared PostcodeValidation list.
+	 *
+	 * Patterns are unanchored bodies. is_postcode() anchors them the same way WooCommerce 11.2+ does, except Ireland, which stayed an unanchored match until that change. Flags match WC_Validation::is_postcode(), so NL and CA stay case-insensitive and DK's country prefix stays case-sensitive.
+	 *
+	 * @return  array
+	 */
+	public function get_fallback_postcode_country_rules() {
+		$gb_pattern = '(?:[abcdefghijklmnoprstuwyz][abcdefghklmnopqrstuvwxy]?[0-9]{1,2}[0-9][abdefghjlnpqrstuwxyz]{2}|[abcdefghijklmnoprstuwyz][0-9][abcdefghjkpstuw][0-9][abdefghjlnpqrstuwxyz]{2}|[abcdefghijklmnoprstuwyz][abcdefghklmnopqrstuvwxy][0-9][abehmnprvwxy][0-9][abdefghjlnpqrstuwxyz]{2}|gir0aa|bfpo[0-9]{1,4}|bfpoc\/o[0-9]{1,3})';
 
 		return array(
-			'^(' . $alpha1 . '{1}' . $alpha2 . '{0,1}[0-9]{1,2})([0-9]{1}' . $alpha5 . '{2})$',
-			'^(' . $alpha1 . '{1}[0-9]{1}' . $alpha3 . '{1})([0-9]{1}' . $alpha5 . '{2})$',
-			'^(' . $alpha1 . '{1}' . $alpha2 . '[0-9]{1}' . $alpha4 . ')([0-9]{1}' . $alpha5 . '{2})$',
-			'^(gir)(0aa)$',
-			'^(bfpo)([0-9]{1,4})$',
-			'^(bfpo)(c/o[0-9]{1,3})$',
+			'AT' => array( 'pattern' => '[0-9]{4}' ),
+			'BE' => array( 'pattern' => '[0-9]{4}' ),
+			'CH' => array( 'pattern' => '[0-9]{4}' ),
+			'HU' => array( 'pattern' => '[0-9]{4}' ),
+			'NO' => array( 'pattern' => '[0-9]{4}' ),
+			'BA' => array( 'pattern' => '[7-8][0-9]{4}' ),
+			'BR' => array( 'pattern' => '[0-9]{5}-?[0-9]{3}' ),
+			'DE' => array( 'pattern' => '(?:0[1-9]|[1-9][0-9])[0-9]{3}' ),
+			'DK' => array( 'pattern' => '(?:DK-)?(?:[1-24-9]\d{3}|3[0-8]\d{2})' ),
+			'ES' => array(
+				'pattern' => '[0-9]{5}',
+				'flags'   => 'i',
+			),
+			'FI' => array(
+				'pattern' => '[0-9]{5}',
+				'flags'   => 'i',
+			),
+			'EE' => array(
+				'pattern' => '[0-9]{5}',
+				'flags'   => 'i',
+			),
+			'FR' => array(
+				'pattern' => '[0-9]{5}',
+				'flags'   => 'i',
+			),
+			'IT' => array(
+				'pattern' => '[0-9]{5}',
+				'flags'   => 'i',
+			),
+			'IN' => array( 'pattern' => '[1-9][0-9]{2}\s?[0-9]{3}' ),
+			'JP' => array( 'pattern' => '[0-9]{3}-?[0-9]{4}' ),
+			'PT' => array( 'pattern' => '[0-9]{4}-[0-9]{3}' ),
+			'PR' => array(
+				'pattern' => '[0-9]{5}(?:-[0-9]{4})?',
+				'flags'   => 'i',
+			),
+			'US' => array(
+				'pattern' => '[0-9]{5}(?:-[0-9]{4})?',
+				'flags'   => 'i',
+			),
+			'CA' => array(
+				'pattern' => '[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTVWXYZ] ?\d[ABCEGHJKLMNPRSTVWXYZ]\d',
+				'flags'   => 'i',
+			),
+			'PL' => array( 'pattern' => '[0-9]{2}-[0-9]{3}' ),
+			'CZ' => array( 'pattern' => '(?:CZ-)?[0-9]{3}\s?[0-9]{2}' ),
+			'SE' => array( 'pattern' => '(?:SE-)?[0-9]{3}\s?[0-9]{2}' ),
+			'SK' => array( 'pattern' => '(?:SK-)?[0-9]{3}\s?[0-9]{2}' ),
+			'NL' => array(
+				'pattern' => '[1-9][0-9]{3}\s?(?!SA|SD|SS)[A-Z]{2}',
+				'flags'   => 'i',
+			),
+			'SI' => array( 'pattern' => '[1-9][0-9]{3}' ),
+			'LI' => array( 'pattern' => '94[8-9][0-9]' ),
+			'GB' => array(
+				'pattern'       => $gb_pattern,
+				'flags'         => 'i',
+				'normalization' => 'removeSpaces',
+			),
+			'IE' => array(
+				'pattern'       => '(?:[AC-FHKNPRTV-Y]\d{2}|D6W)[0-9AC-FHKNPRTV-Y]{4}',
+				'normalization' => 'wcNormalize',
+				'anchored'      => false,
+			),
 		);
+	}
+
+	/**
+	 * Countries whose postcode is digits, spaces, and hyphens, for the numeric keyboard hint.
+	 *
+	 * @return  array
+	 */
+	public function get_numeric_input_postcode_countries() {
+		return array(
+			'AT', 'BE', 'CH', 'HU', 'NO', 'BA', 'BR', 'DE', 'ES', 'FI', 'EE', 'FR', 'IT',
+			'IN', 'JP', 'PL', 'PR', 'US', 'SI', 'LI', 'CZ', 'SE', 'SK', 'KH', 'MN', 'NI',
+		);
+	}
+
+	/**
+	 * Whether a postcode matches one country rule.
+	 *
+	 * @param   string  $postcode  Postcode to check.
+	 * @param   array   $rule      Country rule with pattern, and optional flags, normalization, and anchored.
+	 *
+	 * @return  bool
+	 */
+	public function postcode_matches_country_rule( $postcode, $rule ) {
+		// Bail if the rule has no pattern. WooCommerce accepts the value in that case.
+		if ( ! is_array( $rule ) || empty( $rule['pattern'] ) || ! is_string( $rule['pattern'] ) ) { return true; }
+
+		$normalization = isset( $rule['normalization'] ) ? $rule['normalization'] : '';
+		$subject = $this->normalize_postcode_for_rule( $postcode, $normalization );
+
+		// Legacy Ireland patterns match a substring
+		if ( isset( $rule['anchored'] ) && false === $rule['anchored'] ) {
+			$expression = $rule['pattern'];
+		}
+		// Otherwise require the whole postcode to match
+		else {
+			$expression = '\A(?:' . $rule['pattern'] . ')\z';
+		}
+
+		$flags = ( isset( $rule['flags'] ) && 'i' === $rule['flags'] ) ? 'i' : '';
+		$matched = preg_match( '~' . str_replace( '~', '\~', $expression ) . '~' . $flags, $subject );
+
+		// Fail open when the pattern cannot be compiled, same as WooCommerce
+		if ( false === $matched ) { return true; }
+
+		return 1 === $matched;
+	}
+
+	/**
+	 * Normalize a postcode the way the matching WooCommerce rule does.
+	 *
+	 * @param   string  $postcode        Postcode to normalize.
+	 * @param   string  $normalization   Normalization name, or an empty string.
+	 *
+	 * @return  string
+	 */
+	public function normalize_postcode_for_rule( $postcode, $normalization ) {
+		$postcode = (string) $postcode;
+
+		// Remove spaces only, same as WooCommerce removeSpaces
+		if ( 'removeSpaces' === $normalization ) {
+			return str_replace( ' ', '', $postcode );
+		}
+
+		// Remove spaces and hyphens after trimming, same as WooCommerce removeSpacesAndHyphens
+		if ( 'removeSpacesAndHyphens' === $normalization ) {
+			return (string) preg_replace( '/[\s\-]/', '', trim( $postcode ) );
+		}
+
+		// Same result as wc_normalize_postcode(), used by older Ireland rules
+		if ( 'wcNormalize' === $normalization ) {
+			// Use WooCommerce's own normalizer when it is loaded
+			if ( function_exists( 'wc_normalize_postcode' ) ) {
+				return wc_normalize_postcode( $postcode );
+			}
+
+			return (string) preg_replace( '/[\s\-]/', '', trim( strtoupper( $postcode ) ) );
+		}
+
+		return $postcode;
 	}
 
 
@@ -548,10 +733,15 @@ class FluidCheckout_Validation extends FluidCheckout {
 
 		// Get country
 		$country = '';
+
+		// Maybe read the country from the customer
 		if ( function_exists( 'WC' ) && WC()->customer ) {
+			// Shipping fields use the shipping country
 			if ( 0 === strpos( (string) $key, 'shipping_' ) ) {
 				$country = (string) WC()->customer->get_shipping_country();
-			} else {
+			}
+			// Otherwise use the billing country
+			else {
 				$country = (string) WC()->customer->get_billing_country();
 			}
 		}
