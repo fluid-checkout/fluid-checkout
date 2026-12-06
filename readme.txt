@@ -410,7 +410,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 
 = Unreleased =
 
-* Added: Send active settings and design profiles in usage tracking reports.
+* Added: Send the active settings profile in usage tracking reports (schema 4).
 
 = 5.0.0 - 2026-11-08 =
 
