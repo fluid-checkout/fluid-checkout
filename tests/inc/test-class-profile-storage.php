@@ -213,7 +213,7 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 			)
 		);
 
-		// Bail if the extra key became managed somehow
+		// Check the extra key is not managed
 		$this->assertFalse( $settings->is_managed_option( $extra_key ) );
 
 		// Warm the effective map, then clear only the request memo so the next unmanaged read uses object cache
@@ -225,9 +225,9 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 	}
 
 	/**
-	 * Test: repeated unmanaged `get_option()` calls do not keep firing the context profile filter after the first resolve.
+	 * Test: repeated unmanaged `get_option()` calls do not run the context profile filter when no callback is added.
 	 */
-	public function test_unmanaged_get_option_reuses_request_memo() {
+	public function test_unmanaged_get_option_skips_context_filter_without_callbacks() {
 		$settings = FluidCheckout_Settings::instance();
 		$settings->set_active_profile( 'phpunit-active' );
 		$settings->save_profile_values( 'phpunit-active', array( 'fc_phpunit_flag' => 'managed' ) );
@@ -240,6 +240,78 @@ class FluidCheckout_ProfileStorage_Test extends TestCase {
 		$after = did_filter( 'fc_settings_context_profile' );
 
 		$this->assertSame( 0, $after - $before );
+	}
+
+	/**
+	 * Test: a context profile callback added after the first option reads still applies.
+	 */
+	public function test_context_profile_callback_added_after_first_read_applies() {
+		$settings = FluidCheckout_Settings::instance();
+		$option = 'fc_checkout_layout';
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( $option => 'active' ) );
+		$settings->save_profile_values( 'phpunit-context', array( $option => 'context' ) );
+
+		// Read options before any callback sets a context profile
+		get_option( 'blogname' );
+		$this->assertSame( 'active', get_option( $option ) );
+
+		// Add the context profile callback later in the request
+		$callback = function() {
+			return 'phpunit-context';
+		};
+		add_filter( 'fc_settings_context_profile', $callback );
+
+		$this->assertSame( 'phpunit-context', $settings->get_context_profile_slug() );
+		$this->assertSame( 'context', get_option( $option ) );
+
+		remove_filter( 'fc_settings_context_profile', $callback );
+	}
+
+	/**
+	 * Test: a context profile created after it was found missing applies in the same request.
+	 */
+	public function test_context_profile_created_after_first_read_applies() {
+		$settings = FluidCheckout_Settings::instance();
+		$option = 'fc_checkout_layout';
+		$settings->set_active_profile( 'phpunit-active' );
+		$settings->save_profile_values( 'phpunit-active', array( $option => 'active' ) );
+		$settings->set_context_profile( 'phpunit-context-new' );
+
+		// Read options before the context profile exists
+		$this->assertSame( '', $settings->get_context_profile_slug() );
+		$this->assertSame( 'active', get_option( $option ) );
+
+		// Create the context profile in the same request
+		$settings->save_profile_values( 'phpunit-context-new', array( $option => 'context' ) );
+
+		$this->assertSame( 'phpunit-context-new', $settings->get_context_profile_slug() );
+		$this->assertSame( 'context', get_option( $option ) );
+	}
+
+	/**
+	 * Test: request memos of the previous site are not reused after the current site ID changes.
+	 */
+	public function test_request_cache_clears_when_site_changes() {
+		global $blog_id;
+
+		$settings = FluidCheckout_Settings::instance();
+		$settings->set_active_profile( 'phpunit-site-a' );
+
+		// Prime the active profile memo
+		$this->assertSame( 'phpunit-site-a', $settings->get_active_profile_slug() );
+
+		// Change the stored active profile without clearing memos, as another site would have its own value
+		$settings->update_raw_option( FluidCheckout_Settings::ACTIVE_PROFILE_OPTION, 'phpunit-site-b', true );
+		$this->assertSame( 'phpunit-site-a', $settings->get_active_profile_slug() );
+
+		// Switch the current site ID like `switch_to_blog()` does
+		$previous_blog_id = $blog_id;
+		$blog_id = $previous_blog_id + 1;
+		$slug = $settings->get_active_profile_slug();
+		$blog_id = $previous_blog_id;
+
+		$this->assertSame( 'phpunit-site-b', $slug );
 	}
 
 }

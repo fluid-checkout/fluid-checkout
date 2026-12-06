@@ -25,22 +25,27 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	private $request_active_profile_slug = null;
 
 	/**
-	 * Request-scoped memo of the context profile slug.
+	 * Request-scoped memo of whether each context profile exists, keyed by profile slug.
 	 *
-	 * `null` when not resolved yet this request. Empty string when resolved and none applies.
-	 *
-	 * @var string|null
+	 * @var array
 	 */
-	private $request_context_profile_slug = null;
+	private $request_context_profile_exists = array();
 
 	/**
-	 * Request-scoped memo of the stored effective values map.
+	 * Request-scoped memo of the stored effective values maps, keyed by effective cache key.
 	 *
-	 * `null` when not loaded this request. Does not include `fc_settings_effective_values` overlays.
+	 * Does not include `fc_settings_effective_values` overlays.
 	 *
-	 * @var array|null
+	 * @var array
 	 */
-	private $request_stored_effective_values = null;
+	private $request_stored_effective_values = array();
+
+	/**
+	 * Site ID the request memos belong to, as `switch_to_blog()` changes the profiles on multisite.
+	 *
+	 * @var int|null
+	 */
+	private $request_blog_id = null;
 
 
 
@@ -104,14 +109,20 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	 */
 	public function clear_request_cache() {
 		$this->request_active_profile_slug = null;
-		$this->request_context_profile_slug = null;
-		$this->request_stored_effective_values = null;
+		$this->request_context_profile_exists = array();
+		$this->request_stored_effective_values = array();
 	}
 
 	/**
 	 * Get the active profile slug.
 	 */
 	public function get_active_profile_slug() {
+		// Maybe clear request memos of the previous site after `switch_to_blog()` on multisite
+		if ( get_current_blog_id() !== $this->request_blog_id ) {
+			$this->clear_request_cache();
+			$this->request_blog_id = get_current_blog_id();
+		}
+
 		// Return the request memo when already resolved
 		if ( null !== $this->request_active_profile_slug ) {
 			return $this->request_active_profile_slug;
@@ -164,22 +175,23 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	 * Get the context profile slug for the current request, or empty when none.
 	 */
 	public function get_context_profile_slug() {
-		// Return the request memo when already resolved
-		if ( null !== $this->request_context_profile_slug ) {
-			return $this->request_context_profile_slug;
-		}
+		// Bail if no callback sets a context profile, as this runs on every option read
+		if ( ! has_filter( $this->get_context_profile_hook_name() ) ) { return ''; }
 
 		// Get sanitized context profile slug
 		$slug = $this->get_requested_context_profile_slug();
 		$slug = is_string( $slug ) ? sanitize_title( $slug ) : '';
 
-		// Ignore invalid or missing context profiles
-		if ( '' === $slug || null === $this->get_profile_post_id_by_slug( $slug ) ) {
-			$slug = '';
+		// Bail if no context profile is requested
+		if ( '' === $slug ) { return ''; }
+
+		// Maybe check whether the context profile exists, once per request
+		if ( ! isset( $this->request_context_profile_exists[ $slug ] ) ) {
+			$this->request_context_profile_exists[ $slug ] = null !== $this->get_profile_post_id_by_slug( $slug );
 		}
 
-		// Memoize for the rest of the request
-		$this->request_context_profile_slug = $slug;
+		// Bail if the context profile is missing
+		if ( ! $this->request_context_profile_exists[ $slug ] ) { return ''; }
 
 		return $slug;
 	}
@@ -207,10 +219,6 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 			};
 			add_filter( $this->get_context_profile_hook_name(), $this->context_profile_callback, 10 );
 		}
-
-		// Drop context and effective request memos before invalidating so the new overlay is used
-		$this->request_context_profile_slug = null;
-		$this->request_stored_effective_values = null;
 
 		// Clear cached effective values of the previous context profile
 		$this->invalidate_effective_cache();
@@ -381,22 +389,16 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	 * Get the effective values map of the stored profiles for the current request (context overlay on active), cached.
 	 */
 	public function get_stored_effective_values() {
-		// Return the request memo when already loaded
-		if ( null !== $this->request_stored_effective_values ) {
-			return $this->request_stored_effective_values;
-		}
+		// Get effective map already loaded this request or warm in object cache
+		$cached = $this->get_stored_effective_values_if_cached();
 
-		// Get cached effective map for the active and context profiles
+		// Return cached effective map when available
+		if ( null !== $cached ) { return $cached; }
+
+		// Get active and context profile slugs
 		$active_slug = $this->get_active_profile_slug();
 		$context_slug = $this->get_context_profile_slug();
 		$cache_key = $this->get_effective_cache_key( $active_slug, $context_slug );
-		$cached = wp_cache_get( $cache_key, $this->get_cache_group() );
-
-		// Return cached effective map when available
-		if ( false !== $cached && is_array( $cached ) ) {
-			$this->request_stored_effective_values = $cached;
-			return $cached;
-		}
 
 		// Start from the default values
 		$defaults = $this->get_default_values();
@@ -426,7 +428,7 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 
 		// Cache effective map for later requests and this request
 		wp_cache_set( $cache_key, $effective, $this->get_cache_group() );
-		$this->request_stored_effective_values = $effective;
+		$this->request_stored_effective_values[ $cache_key ] = $effective;
 
 		return $effective;
 	}
@@ -437,23 +439,22 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	 * Does not bootstrap from profile posts or defaults. Used by `pre_option` for unmanaged keys.
 	 */
 	public function get_stored_effective_values_if_cached() {
+		// Get cache key of the effective map for the active and context profiles
+		$cache_key = $this->get_effective_cache_key( $this->get_active_profile_slug(), $this->get_context_profile_slug() );
+
 		// Return the request memo when already loaded
-		if ( null !== $this->request_stored_effective_values ) {
-			return $this->request_stored_effective_values;
+		if ( isset( $this->request_stored_effective_values[ $cache_key ] ) ) {
+			return $this->request_stored_effective_values[ $cache_key ];
 		}
 
 		// Look up a warm object-cache entry without building a new map
-		$active_slug = $this->get_active_profile_slug();
-		$context_slug = $this->get_context_profile_slug();
-		$cached = wp_cache_get( $this->get_effective_cache_key( $active_slug, $context_slug ), $this->get_cache_group() );
+		$cached = wp_cache_get( $cache_key, $this->get_cache_group() );
 
-		// Bail when the effective map is not warm yet
-		if ( false === $cached || ! is_array( $cached ) ) {
-			return null;
-		}
+		// Bail if the effective map is not warm yet
+		if ( false === $cached || ! is_array( $cached ) ) { return null; }
 
 		// Memoize the warm map for later lookups in this request
-		$this->request_stored_effective_values = $cached;
+		$this->request_stored_effective_values[ $cache_key ] = $cached;
 
 		return $cached;
 	}
@@ -570,24 +571,25 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 		// Delete cached payload and effective maps
 		wp_cache_delete( 'payload:' . $slug, $this->get_cache_group() );
 		$this->invalidate_effective_cache();
+
+		// Check again whether the profile exists, as saving values creates missing profiles
+		unset( $this->request_context_profile_exists[ $slug ] );
 	}
 
 	/**
 	 * Invalidate effective merged maps.
 	 */
 	public function invalidate_effective_cache() {
-		// Get active and context slugs before clearing request memos that hold them
+		// Get active profile slug
 		$active_slug = $this->get_active_profile_slug();
-		$context_slug = $this->get_context_profile_slug();
 
 		// Delete effective maps with and without the context profile, and the one without profiles
 		wp_cache_delete( $this->get_effective_cache_key( $active_slug, '' ), $this->get_cache_group() );
-		wp_cache_delete( $this->get_effective_cache_key( $active_slug, $context_slug ), $this->get_cache_group() );
+		wp_cache_delete( $this->get_effective_cache_key( $active_slug, $this->get_context_profile_slug() ), $this->get_cache_group() );
 		wp_cache_delete( $this->get_effective_cache_key( '', '' ), $this->get_cache_group() );
 
-		// Drop request memos that depend on the effective map or context overlay
-		$this->request_context_profile_slug = null;
-		$this->request_stored_effective_values = null;
+		// Drop request memos of the effective maps
+		$this->request_stored_effective_values = array();
 	}
 
 }

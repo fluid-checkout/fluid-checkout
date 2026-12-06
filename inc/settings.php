@@ -784,6 +784,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 
 		// Unmanaged keys: only serve from a warm effective cache (do not bootstrap on unrelated get_option calls)
 		if ( ! $is_managed ) {
+			// Get effective map already loaded this request or warm in object cache
 			$cached = $this->get_stored_effective_values_if_cached();
 
 			// Return the warm profile extra when present

@@ -420,7 +420,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: State and country fields rendered as a hidden input no longer use a label `for` attribute that points at that hidden input. The label is restored when the state field becomes a text box or dropdown.
 * Fixed: Address fields filled by autofill being cleared while the checkout is updating, or not triggering a checkout update.
 * Fixed: Google API key field squeezed to a tiny width on the Address autocomplete settings when the admin language uses longer button labels.
-* Fixed: Settings profiles no longer add extra work to every option read on the site.
+* Fixed: Extra processing on every option read on the site caused by settings profiles.
 
 = 5.0.1 - 2026-11-18 =
 
