@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, woocommerce checkout, one page checkout, multi-step
 Requires PHP: 7.4
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 5.0.0
+Stable tag: 5.0.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -411,23 +411,30 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
-* Improved: Compatibility with Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
+* Added: Cart settings placeholders for displaying the original price and total savings on the cart and checkout pages.
+* Added: Action hook `fc_pro_checkout_review_order_after_subtotal` after the subtotal row in the checkout order summary.
 * Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
 * Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.
-* Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
-* Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
 * Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
-* Fixed: Compatibility with theme Woodmart. Keep the sticky order summary and progress bar below the theme sticky header when the site header is shown at checkout.
-* Fixed: Compatibility with plugin Aelia Currency Switcher. Prevent an infinite recursion when the design editor loads the Order pay preview, which exhausted PHP memory.
-* Fixed: Compatibility with plugin Kustom Checkout for WooCommerce (formerly Klarna Checkout). Prevent a fatal error when Kustom Checkout is the selected payment method on checkout. The same issue is fixed for Svea Checkout, Dintero Checkout, PaysonCheckout, and Nets Easy.
 * Fixed: Coupon code Apply button overflowing the coupon code field when the form field height is changed in the design editor (PRO feature).
 * Fixed: Two error messages shown below the same checkout field when placing the order fails.
 * Fixed: Saved addresses and other values filled by the page being copied to other fields after the live preview reloads.
 * Fixed: Keep the country and state selected in the live preview after it reloads.
-* Fixed: Hide the "Enter your address to view shipping options" message on the cart page when shipping rates are already displayed for a saved address.
+
+= 5.0.1 - 2026-11-18 =
+
+* Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
+* Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
+* Fixed: Compatibility with theme Woodmart. Keep the sticky order summary and progress bar below the theme sticky header when the site header is shown at checkout.
+* Fixed: Compatibility with plugin Aelia Currency Switcher. Prevent an infinite recursion when the design editor loads the Order pay preview, which exhausted PHP memory.
+* Fixed: Compatibility with plugin Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
+* Fixed: Compatibility with plugin Kustom Checkout for WooCommerce (formerly Klarna Checkout). Prevent a fatal error when Kustom Checkout is the selected payment method on checkout. The same issue is fixed for Svea Checkout, Dintero Checkout, PaysonCheckout, and Nets Easy.
 * Fixed: Requests to external services failing in the settings preview.
 * Fixed: WooCommerce feature compatibility declared from an invalid plugin file when Lite runs bundled inside Fluid Checkout PRO.
+* Fixed: Hide the "Enter your address to view shipping options" message on the cart page when shipping rates are already displayed for a saved address.
 * Fixed: Optional fields that WooCommerce hides for the selected country, such as postcode in the United Arab Emirates, no longer show an "Add ..." link. Optional fields the country still shows keep that link, and the link updates when the customer changes country.
+* Fixed: Fatal error when a checkout or address field is null or not an array while adding the field description class.
+* Fixed: Store API cart requests failing when the order or account checkout field group is not present.
 * Fixed: Do not show the coupon code section on checkout when WooCommerce coupons are disabled.
 
 = 5.0.0 - 2026-11-08 =
