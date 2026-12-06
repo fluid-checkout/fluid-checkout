@@ -5,7 +5,7 @@ Plugin URI: https://fluidcheckout.com/
 Description: The free one-page or multi-step checkout plugin for WooCommerce that helps more shoppers finish their order: easy for new buyers, faster for repeat orders.
 Text Domain: fluid-checkout
 Domain Path: /languages
-Version: 5.0.0-beta-4
+Version: 5.0.1-alpha-7
 Author: Fluid Checkout
 Author URI: https://fluidcheckout.com/
 WC requires at least: 6.5
@@ -609,6 +609,17 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 				return true;
 			}
 
+			// Preview token sent as a request header when query args were dropped from AJAX or fetch
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Presence check only; token is validated after the preview loads.
+			if ( isset( $_SERVER[ 'HTTP_X_FC_PREVIEW' ] ) && '' !== $_SERVER[ 'HTTP_X_FC_PREVIEW' ] ) {
+				return true;
+			}
+
+			// Preview token on the same-site Referer when a subrequest omitted fc_preview from the URL
+			if ( '' !== $this->get_preview_token_from_referer() ) {
+				return true;
+			}
+
 			// Save unsaved settings for the preview from the settings page
 			if ( wp_doing_ajax() ) {
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked when the preview handles the request.
@@ -629,7 +640,58 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 				}
 			}
 
-			return false;
+			/**
+			 * Filter whether to load the admin preview for the current request.
+			 *
+			 * @since  5.0.0
+			 *
+			 * @param  bool  $should_load  Whether to load the admin preview.
+			 *
+			 * @return bool  Whether to load the admin preview.
+			 */
+			return true === apply_filters( 'fc_should_load_admin_preview', false );
+		}
+
+		/**
+		 * Get the preview token from the same-site HTTP Referer query string.
+		 *
+		 * @return  string  The preview token, or an empty string when the referer has none or is not same-site.
+		 */
+		public function get_preview_token_from_referer() {
+			return $this->get_preview_arg_from_referer( 'fc_preview' );
+		}
+
+		/**
+		 * Get a preview query argument value from the same-site HTTP Referer.
+		 *
+		 * @param   string  $arg  Query argument name.
+		 *
+		 * @return  string  The argument value, or an empty string when missing or not same-site.
+		 */
+		public function get_preview_arg_from_referer( $arg ) {
+			// Bail if the request has no referer
+			if ( empty( $_SERVER[ 'HTTP_REFERER' ] ) ) { return ''; }
+
+			// Get referer URL
+			$referer = esc_url_raw( wp_unslash( $_SERVER[ 'HTTP_REFERER' ] ) );
+
+			// Get hosts to compare
+			$referer_host = wp_parse_url( $referer, PHP_URL_HOST );
+			$home_host = wp_parse_url( home_url(), PHP_URL_HOST );
+
+			// Bail if the referer is not same-site
+			if ( empty( $referer_host ) || empty( $home_host ) || 0 !== strcasecmp( $referer_host, $home_host ) ) { return ''; }
+
+			// Get referer query arguments
+			$query = wp_parse_url( $referer, PHP_URL_QUERY );
+			if ( ! is_string( $query ) || '' === $query ) { return ''; }
+
+			parse_str( $query, $query_args );
+
+			// Bail if the argument is missing
+			if ( empty( $query_args[ $arg ] ) || ! is_string( $query_args[ $arg ] ) ) { return ''; }
+
+			return sanitize_text_field( $query_args[ $arg ] );
 		}
 
 		/**
@@ -644,6 +706,7 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 			require_once self::$directory_path . 'inc/admin/admin-preview-dummy-data.php';
 			require_once self::$directory_path . 'inc/admin/admin-preview-dummy-product.php';
 			require_once self::$directory_path . 'inc/admin/admin-preview-dummy-order.php';
+			require_once self::$directory_path . 'inc/admin/admin-preview-order-data-store.php';
 			require_once self::$directory_path . 'inc/admin/admin-preview-order-factory.php';
 			require_once self::$directory_path . 'inc/admin/admin-preview-session-handler.php';
 		}
@@ -791,6 +854,9 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 		 * Declare compatibility with the WooCommerce features.
 		 */
 		public function declare_woocommerce_features_compatibility() {
+			// Bail if Lite is bundled inside PRO, which declares compatibility from its main plugin file
+			if ( class_exists( 'FluidCheckout_PRO_Bundled_Plugins', false ) && FluidCheckout_PRO_Bundled_Plugins::is_lite_loaded_from_bundled() ) { return; }
+
 			// Bail if class not available
 			if ( ! class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) { return; }
 
@@ -831,10 +897,31 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 		}
 
 		/**
-		 * Check if Fluid Checkout PRO is active on a single install or network wide.
+		 * Check if Fluid Checkout PRO is active on a single install or network wide, and loads its features for the current request.
 		 */
 		public function is_pro_activated() {
-			return $this->is_plugin_activated( 'fluid-checkout-pro/fluid-checkout-pro.php' );
+			// Bail if PRO is not active
+			if ( ! $this->is_plugin_activated( 'fluid-checkout-pro/fluid-checkout-pro.php' ) ) { return false; }
+
+			return $this->should_load_pro_features();
+		}
+
+		/**
+		 * Check whether the Fluid Checkout PRO features should load for the current request.
+		 *
+		 * @return  bool
+		 */
+		public function should_load_pro_features() {
+			/**
+			 * Filter whether to load the Fluid Checkout PRO features for the current request. Return `false` to run the request with the Lite features only.
+			 *
+			 * @since  5.1.0
+			 *
+			 * @param  bool  $should_load  Whether to load the PRO features.
+			 *
+			 * @return bool  Whether to load the PRO features.
+			 */
+			return false !== apply_filters( 'fc_should_load_pro_features', true );
 		}
 
 

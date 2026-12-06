@@ -22,7 +22,7 @@
  * - build-js             Production JS (uglify)
  * - build-js-dev         Development JS (no uglify; no clean)
  * - npm-run-build        Run `npm run build` for WordPress block assets when present
- * - build                set-assets-version, clean, then dev (unminified) JS/CSS compile
+ * - build                set-assets-version, clean, then dev (unminified) JS/CSS compile, and npm-run-build when present
  * - build-prod           update-ver, clean, minified JS/CSS, and npm-run-build when present
  * - copy-plugin-files    Copy committed plugin files into the export folder
  * - pack-plugin-zip      Zip the export folder into an installable package
@@ -56,6 +56,16 @@ var po2mo = require('gulp-po2mo');
 var po2json = require('gulp-po2json');
 var through2 = require('through2');
 var path = require('path');
+var preReleaseBranchRules = null;
+
+try {
+	preReleaseBranchRules = require(
+		path.join( __dirname, 'fluid-checkout-standards/scripts/lib/pre-release-branch.js' )
+	);
+}
+catch ( err ) {
+	// Standards symlink missing; beta/rc branch enforcement is skipped.
+}
 var url = require('url');
 var readline = require('readline');
 var glob = require('glob');
@@ -748,11 +758,11 @@ gulp.task( 'npm-run-build', npmRunBuild );
 
 // Run:
 // gulp build
-// Dev assets: version suffix in memory, unminified JS/CSS (cleans css/ and js/ first).
+// Dev assets: version suffix in memory, unminified JS/CSS (cleans css/ and js/ first), and block build when present.
 gulp.task( 'build', gulp.series(
 	'set-assets-version',
 	gulp.parallel( 'clean-js', 'clean-css' ),
-	gulp.parallel( buildJSDev, buildCssDev )
+	gulp.parallel( buildJSDev, buildCssDev, 'npm-run-build' )
 ) );
 
 // Run:
@@ -940,14 +950,48 @@ function verifyBundledSourcesForOfficialRelease( done ) {
 	var branch;
 	var cwd;
 
-	// Bail early for pre-release package versions
-	if ( isPreReleaseVersion() ) {
+	errors = [];
+	cwd = process.cwd();
+
+	// Beta and rc pre-releases must be packaged from release/*
+	if ( isPreReleaseVersion() && preReleaseBranchRules ) {
+		var preReleaseKind = preReleaseBranchRules.getPreReleaseKind( _package.version );
+
+		if ( preReleaseBranchRules.requiresReleaseBranchForPreRelease( preReleaseKind ) ) {
+			if ( ! isGitRepository( cwd ) ) {
+				errors.push(
+					preReleaseKind + ' packages require git; could not verify the current branch.'
+				);
+			}
+			else {
+				try {
+					branch = getGitBranchName( cwd );
+					if ( ! preReleaseBranchRules.isReleaseBranchName( branch ) ) {
+						errors.push(
+							preReleaseBranchRules.preReleaseBranchFailureMessage( preReleaseKind, branch )
+						);
+					}
+				}
+				catch ( err ) {
+					errors.push( 'Could not read git branch for this plugin: ' + err.message );
+				}
+			}
+		}
+
+		if ( errors.length ) {
+			done( new Error( errors.join( '\n' ) ) );
+			return;
+		}
+
 		done();
 		return;
 	}
 
-	errors = [];
-	cwd = process.cwd();
+	// Bail early for other pre-release package versions (alpha, dev)
+	if ( isPreReleaseVersion() ) {
+		done();
+		return;
+	}
 
 	if ( ! isGitRepository( cwd ) ) {
 		errors.push( 'This plugin is not a git repository; official releases require git.' );

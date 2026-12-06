@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, woocommerce checkout, one page checkout, multi-step
 Requires PHP: 7.4
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 4.2.8
+Stable tag: 5.0.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -410,6 +410,32 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 
 = Unreleased =
 
+* Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
+* Added: Side cart drawer (PRO feature).
+* Improved: Compatibility with Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
+* Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
+* Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.
+* Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
+* Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
+* Improved: Coupon code messages at checkout, including on block themes and with the Astra, Neve, and Woodmart themes.
+* Improved: Checkout radio buttons and checkboxes with the Twenty Twenty-One theme.
+* Improved: Admin preview of the side cart uses a smaller cart and cross-sells so the open drawer stays readable.
+* Fixed: Compatibility with theme Twenty Twenty-Four. Fix select fields height and extra spacing at checkout, missing spacing above the search field of open select fields, and the order summary Continue button style on mobile.
+* Fixed: Compatibility with theme Woodmart. Keep the sticky order summary and progress bar below the theme sticky header when the site header is shown at checkout.
+* Fixed: Compatibility with plugin Aelia Currency Switcher. Prevent an infinite recursion when the design editor loads the Order pay preview, which exhausted PHP memory.
+* Fixed: Compatibility with plugin Kustom Checkout for WooCommerce (formerly Klarna Checkout). Prevent a fatal error when Kustom Checkout is the selected payment method on checkout. The same issue is fixed for Svea Checkout, Dintero Checkout, PaysonCheckout, and Nets Easy.
+* Fixed: Coupon code Apply button overflowing the coupon code field when the form field height is changed in the design editor (PRO feature).
+* Fixed: Two error messages shown below the same checkout field when placing the order fails.
+* Fixed: Saved addresses and other values filled by the page being copied to other fields after the live preview reloads.
+* Fixed: Keep the country and state selected in the live preview after it reloads.
+* Fixed: Hide the "Enter your address to view shipping options" message on the cart page when shipping rates are already displayed for a saved address.
+* Fixed: Requests to external services failing in the settings preview.
+* Fixed: WooCommerce feature compatibility declared from an invalid plugin file when Lite runs bundled inside Fluid Checkout PRO.
+* Fixed: Optional fields that WooCommerce hides for the selected country, such as postcode in the United Arab Emirates, no longer show an "Add ..." link. Optional fields the country still shows keep that link, and the link updates when the customer changes country.
+* Fixed: Do not show the coupon code section on checkout when WooCommerce coupons are disabled.
+
+= 5.0.0 - 2026-11-08 =
+
 * Bump tested up to WooCommerce 11.3
 * Added: New settings pages, with guided setup and live preview of checkout pages.
 * Added: Boxed design template, now available without PRO and used by default on new installs.
@@ -419,7 +445,6 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Added: Filter `fc_local_pickup_shipping_zone_fields_options` for the local pickup shipping zone fields setting (PRO feature).
 * Added: Filter `fc_available_shipping_methods` to change the shipping methods shown for a package.
 * Added: Filter `fc_prevent_shipping_method_autoselect` to prevent automatic selection of the first shipping method. Return `true` to prevent auto-selecting a shipping method.
-* Added: Side cart drawer (PRO feature).
 * Improved: Layout of WooCommerce address autocomplete suggestions and search icon on checkout and account edit-address form fields.
 * Improved: Updated replaced files for WooCommerce `address-i18n.js` and EU/UK VAT for WooCommerce to match latest upstream versions.
 * Improved: Updated replaced checkout templates `form-shipping.php` and `review-order.php` for WooCommerce 11.2.0 compatibility.
@@ -428,9 +453,6 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Show settings that are locked by a compatible plugin or theme as disabled, with a note explaining why the value cannot be changed.
 * Improved: Upgraded Sass build tooling to the latest version.
 * Improved: Filter `fc_shipping_method_display_package_destination_substep_text_lines` now also receives the shipping method and the package index.
-* Improved: Coupon code messages at checkout, including on block themes and with the Astra, Neve, and Woodmart themes.
-* Improved: Checkout radio buttons and checkboxes with the Twenty Twenty-One theme.
-* Improved: Admin preview of the side cart uses a smaller cart and cross-sells so the open drawer stays readable.
 * Fixed: Compatibility with plugin Brevo for WooCommerce (formerly Sendinblue). Prevent duplicate newsletter opt-in checkbox when it is moved to the contact step.
 * Fixed: Compatibility with plugin Colissimo. Hide dependent international phone number settings when the feature is disabled.
 * Fixed: Compatibility with plugin Hungarian Pickup Points & Shipping Labels for WooCommerce. Fix required shipping address field errors when placing an order with the plugin's pickup point shipping method. Fix pickup point map not listing points for the shipping country.
@@ -447,6 +469,9 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: JavaScript error when focusing a shipping method after checkout update if that method is no longer available in the refreshed fragment.
 * Fixed: Settings page header missing after third-party admin notices are stripped on Fluid Checkout settings screens.
 * Fixed: Plugin deactivation syncs only non-Fluid Checkout settings from the active profile to wp_options. Managed `fc_*` values stay in the profile.
+* Fixed: PHP deprecation notice across the plugin.
+* Fixed: Keep the checkout email after placing an order so the next checkout is not empty.
+* Fixed: Do not allow removing logged-in customer email on checkout, use the registered customer account email when a value is missing for checkout session.
 * Deprecated: Filter `fc_next_step_button_label` now shows a deprecation notice, use `fc_proceed_to_next_step_button_label` instead.
 * Deprecated: Filter `fc_shipping_methods_disable_auto_select`, use `fc_prevent_shipping_method_autoselect` instead. Note that the new filter has inverted logic: return `true` to prevent auto-selecting a shipping method.
 * Deprecated: Filter `fc_skip_add_pickup_point_info_as_review_text_lines`. Returning true from this filter still skips pickup point details from the shipping method review text. Use `fc_add_pickup_point_info_as_review_text_lines` instead.
