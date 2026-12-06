@@ -1357,6 +1357,7 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 	 * Set the preview cart items in the session, before WooCommerce loads the cart from it.
 	 * Uses the session instead of `add_to_cart()`, so add-to-cart events are not sent to analytics and marketing plugins.
 	 * Rebuilds the cart when switching between the side cart preview (1 item) and other preview pages (full cart).
+	 * A short catalog is kept as-is. Comparing only with the page limit never matches in that case, so the cart would be rebuilt on every request.
 	 */
 	public function maybe_set_preview_cart_items() {
 		$limit = $this->get_preview_cart_items_limit();
@@ -1365,11 +1366,18 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 		// Bail if the session already has a cart with the right number of items for this preview page
 		if ( null !== $session_cart && count( $session_cart ) === $limit ) { return; }
 
+		// Get the products this page can show. The list is never larger than the limit.
+		$products = $this->get_preview_cart_products( $limit );
+
+		// Bail if the catalog cannot fill the limit and the session already has that smaller cart
+		// `<=` keeps a short cart, while a cart larger than this page (leaving the full preview for the side cart) still rebuilds
+		if ( null !== $session_cart && count( $session_cart ) <= $limit && count( $session_cart ) === count( $products ) ) { return; }
+
 		// Define cart items
 		$cart_items = array();
 
 		// Iterate preview cart products
-		foreach ( $this->get_preview_cart_products( $limit ) as $product ) {
+		foreach ( $products as $product ) {
 			// Maybe use the parent product ID and the attributes of variations
 			if ( $product->is_type( 'variation' ) ) {
 				$product_id = $product->get_parent_id();
