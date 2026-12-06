@@ -244,6 +244,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 			'fc_pro_cart_section_position_cross_sells'                      => 'after_cart_items',
 			'fc_pro_cart_cross_sells_display_items_limit'                   => 2,
 			'fc_pro_enable_cart_widget_areas'                               => 'yes',
+			'fc_pro_cart_clear_cart_button_enabled'                         => 'no',
 
 			// =============================== ORDER RECEIVED (THANK YOU) ===============================
 			'fc_pro_enable_order_received'                                  => 'yes',
