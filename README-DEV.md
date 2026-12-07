@@ -118,7 +118,7 @@ cd e2e/docker
 
 Build before `scripts/up.sh`. That script links this checkout, downloads WooCommerce into `plugins-cache`, starts WordPress, activates Lite, and seeds the store. When Docker cannot see this filesystem, `up.sh` copies the built tree into the site volumes. After a later rebuild, run `scripts/sync-plugins.sh --no-cache`. Set `E2E_BIND_MOUNTS=1` on a host where bind mounts work. That skips the copy.
 
-GitHub Actions (`.github/workflows/e2e.yml`) runs the same stack nightly on `release/next-PATCH`, and on demand before a release (`workflow_dispatch` on the release branch). It builds this branch. It does not check out PRO.
+GitHub Actions (`.github/workflows/e2e.yml`) runs the same stack nightly on `release/next-PATCH`, and on demand before a release (`workflow_dispatch` on the release branch). A pull request that changes `e2e/` or this workflow runs it against that pull request's head commit. It builds the ref under test. It does not check out PRO.
 
 When `fluid-checkout-standards` is a sibling, `scripts/plugins-cache.sh` uses its plugins-cache CLI. Without that checkout, the script downloads the pinned WooCommerce zip into the same `plugins-cache/{slug}/{version}` layout. A WooCommerce beta or release candidate comes from the public GitHub release. Do not commit `.env` or a token.
 

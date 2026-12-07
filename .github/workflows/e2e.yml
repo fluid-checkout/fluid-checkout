@@ -1,8 +1,9 @@
 # Lite Playwright end-to-end tests.
 #
 # Nightly on release/next-PATCH, and on demand before a release (workflow_dispatch
-# on the release branch). Builds Lite from the branch under test. There is no
-# pre-made zip, and this workflow does not check out Fluid Checkout PRO.
+# on the release branch). A pull request that changes e2e/ or this workflow
+# tests that pull request's head commit. Builds Lite from the ref under test.
+# There is no pre-made zip, and this workflow does not check out Fluid Checkout PRO.
 #
 # A PRO run checks out this repo as the sibling folder and builds Lite first.
 # See fluid-checkout-pro .github/workflows/e2e.yml for that checkout order:
@@ -20,6 +21,10 @@ on:
         description: 'Lite ref to test. Empty uses the branch selected for this run. The nightly run uses release/next-PATCH.'
         required: false
         type: string
+  pull_request:
+    paths:
+      - 'e2e/**'
+      - '.github/workflows/e2e.yml'
 
 permissions:
   contents: read
@@ -40,10 +45,17 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_REF: ${{ inputs.lite_ref }}
           REF_NAME: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
             echo "ref=release/next-PATCH" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "$HEAD_SHA" ]; then
+              echo "ERROR: pull_request head SHA is empty" >&2
+              exit 1
+            fi
+            echo "ref=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           elif [ -n "$INPUT_REF" ]; then
             echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
           else
