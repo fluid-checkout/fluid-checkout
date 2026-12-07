@@ -16,7 +16,10 @@ install_deps() {
 name=fluid-checkout
 src="$PLUGINS_SRC/$name"
 if [ ! -d "$src" ]; then
-	echo "ERROR: missing $src (run scripts/link-sources.sh)" >&2
+	"$ROOT/scripts/link-sources.sh"
+fi
+if [ ! -d "$src" ]; then
+	echo "ERROR: missing $src" >&2
 	exit 1
 fi
 real="$(readlink -f "$src")"

@@ -16,6 +16,9 @@ if [ -z "${DOCKER_HOST:-}" ]; then
 fi
 export DOCKER_HOST
 
+# macOS tar writes AppleDouble ._* files unless this is set. GNU tar ignores the variable.
+export COPYFILE_DISABLE=1
+
 ROOT="$(pwd)"
 PLUGINS_SRC="${PLUGINS_SRC:-$ROOT/plugins-src}"
 PLUGINS_CACHE_DIR="${PLUGINS_CACHE_DIR:-$ROOT/plugins-cache}"

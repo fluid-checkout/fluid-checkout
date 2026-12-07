@@ -31,7 +31,7 @@ done
 
 P=/var/www/html/wp-content/plugins
 PC=/var/www/html/wp-content/plugins-cache
-EXC=(--exclude=.git --exclude=node_modules --exclude=vendor-dev --exclude=.cursor --exclude=.claude --exclude=e2e/docker/plugins-src --exclude=e2e/docker/plugins-cache --exclude=e2e/docker/wp-root --exclude=e2e/test-results --exclude=e2e/playwright-report)
+EXC=(--exclude=.git --exclude=node_modules --exclude=vendor-dev --exclude=.cursor --exclude=.claude --exclude=e2e/docker/plugins-src --exclude=e2e/docker/plugins-cache --exclude=e2e/docker/wp-root --exclude=e2e/test-results --exclude=e2e/playwright-report --exclude='._*')
 
 if [ "$FC" = 1 ]; then
 	real="$(readlink -f "$PLUGINS_SRC/fluid-checkout")"
@@ -55,11 +55,11 @@ if [ "$CACHE" = 1 ]; then
 		if [ "$FORCE" = 1 ] || ! docker exec "$C" test -d "$PC/$rel"; then
 			docker exec "$C" rm -rf "$PC/$rel"
 			docker exec "$C" mkdir -p "$PC/$(dirname "$rel")"
-			tar -C "$PLUGINS_CACHE_DIR" -cf - "$rel" | docker exec -i "$C" tar -C "$PC" -xf -
+			tar --exclude='._*' -C "$PLUGINS_CACHE_DIR" -cf - "$rel" | docker exec -i "$C" tar -C "$PC" -xf -
 			echo "cached $rel"
 		fi
 		docker exec "$C" rm -rf "$P/$slug"
-		tar -C "$PLUGINS_SRC" -cf - "$slug" | docker exec -i "$C" tar -C "$P" -xf -
+		tar --exclude='._*' -C "$PLUGINS_SRC" -cf - "$slug" | docker exec -i "$C" tar -C "$P" -xf -
 		echo "linked plugins/$slug -> $target"
 	done
 fi
