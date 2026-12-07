@@ -54,11 +54,29 @@ if ( ! $zone_id || ! WC_Shipping_Zones::get_zone( $zone_id ) ) {
 	WP_CLI::log( 'Shipping zone Europe created' );
 }
 
-// --- Pages: classic cart/checkout shortcodes (Fluid Checkout targets the classic templates), Home as front page ---
-foreach ( array( 'cart' => '[woocommerce_cart]', 'checkout' => '[woocommerce_checkout]' ) as $page => $sc ) {
-	$pid = wc_get_page_id( $page );
-	if ( $pid > 0 ) {
-		wp_update_post( array( 'ID' => $pid, 'post_content' => "<!-- wp:shortcode -->\n{$sc}\n<!-- /wp:shortcode -->" ) );
+// Cart and checkout stay the WooCommerce block pages. Fluid Checkout replaces those blocks.
+// A previous seed may have written the classic shortcodes. Put the block content back.
+if ( class_exists( 'WC_Install' ) ) {
+	$block_pages = array(
+		'cart'     => 'get_cart_block_content',
+		'checkout' => 'get_checkout_block_content',
+	);
+	foreach ( $block_pages as $page => $method_name ) {
+		$pid = wc_get_page_id( $page );
+		if ( $pid <= 0 ) {
+			continue;
+		}
+		$post = get_post( $pid );
+		if ( ! $post || false === strpos( $post->post_content, '[woocommerce_' . $page . ']' ) ) {
+			continue;
+		}
+		$method = new ReflectionMethod( 'WC_Install', $method_name );
+		$method->setAccessible( true );
+		wp_update_post( array(
+			'ID'           => $pid,
+			'post_content' => $method->invoke( null ),
+		) );
+		WP_CLI::log( "Restored the WooCommerce block {$page} page" );
 	}
 }
 if ( ! get_page_by_path( 'home' ) ) {
