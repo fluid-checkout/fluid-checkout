@@ -8,7 +8,101 @@
 $_tests_dir = getenv( 'WP_TESTS_DIR' );
 
 if ( ! $_tests_dir ) {
-	$_tests_dir = rtrim( sys_get_temp_dir(), '/\\' ) . '/wordpress-tests-lib';
+	$_tests_dir = _fc_get_wp_tests_lib_dir( dirname( dirname( __FILE__ ) ) );
+}
+
+/**
+ * Expand a leading "~" to the home directory.
+ *
+ * @param   string  $path  Path from gulp-settings.local.json.
+ *
+ * @return  string
+ */
+function _fc_expand_home_path( $path ) {
+	$path = trim( (string) $path );
+
+	if ( '' === $path ) {
+		return '';
+	}
+
+	if ( '~' === $path ) {
+		return (string) getenv( 'HOME' );
+	}
+
+	if ( isset( $path[0] ) && '~' === $path[0] && ( isset( $path[1] ) && ( '/' === $path[1] || '\\' === $path[1] ) ) ) {
+		$home = (string) getenv( 'HOME' );
+
+		if ( '' !== $home ) {
+			return $home . substr( $path, 1 );
+		}
+	}
+
+	return $path;
+}
+
+/**
+ * Read one PHPUnit path key from gulp-settings.local.json (componentsCache or top level).
+ *
+ * @param   string  $plugin_dir  Plugin root.
+ * @param   string  $key         wpTestsLibDir or wpTestsCoreDir.
+ *
+ * @return  string
+ */
+function _fc_get_wp_tests_setting_from_gulp( $plugin_dir, $key ) {
+	$settings_path = rtrim( $plugin_dir, '/\\' ) . '/gulp-settings.local.json';
+
+	if ( ! file_exists( $settings_path ) ) {
+		return '';
+	}
+
+	$data = json_decode( file_get_contents( $settings_path ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+
+	if ( empty( $data ) || ! is_array( $data ) ) {
+		return '';
+	}
+
+	$block = ! empty( $data['componentsCache'] ) && is_array( $data['componentsCache'] ) ? $data['componentsCache'] : array();
+	$value = '';
+
+	if ( ! empty( $block[ $key ] ) ) {
+		$value = $block[ $key ];
+	} elseif ( ! empty( $data[ $key ] ) ) {
+		$value = $data[ $key ];
+	}
+
+	return trim( (string) $value );
+}
+
+/**
+ * Default shared PHPUnit WordPress test library directory.
+ *
+ * @return  string
+ */
+function _fc_default_wp_tests_lib_dir() {
+	$home = (string) getenv( 'HOME' );
+
+	if ( '' === $home ) {
+		return rtrim( sys_get_temp_dir(), '/\\' ) . '/wordpress-tests-lib';
+	}
+
+	return $home . '/Local Sites/_shared/wp-tests/wordpress-tests-lib';
+}
+
+/**
+ * PHPUnit WordPress test library directory (WP_TESTS_DIR).
+ *
+ * @param   string  $plugin_dir  Plugin root.
+ *
+ * @return  string
+ */
+function _fc_get_wp_tests_lib_dir( $plugin_dir ) {
+	$from_settings = _fc_get_wp_tests_setting_from_gulp( $plugin_dir, 'wpTestsLibDir' );
+
+	if ( '' !== $from_settings ) {
+		return _fc_expand_home_path( $from_settings );
+	}
+
+	return _fc_default_wp_tests_lib_dir();
 }
 
 /**
