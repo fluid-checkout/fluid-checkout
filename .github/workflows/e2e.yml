@@ -1,0 +1,102 @@
+# Lite Playwright end-to-end tests.
+#
+# Nightly on release/next-PATCH, and on demand before a release (workflow_dispatch
+# on the release branch). Builds Lite from the branch under test. There is no
+# pre-made zip, and this workflow does not check out Fluid Checkout PRO.
+#
+# A PRO run checks out this repo as the sibling folder and builds Lite first.
+# See fluid-checkout-pro .github/workflows/e2e.yml for that checkout order:
+# the same branch name, then release/next-PATCH, then main.
+
+name: Playwright end-to-end
+
+on:
+  schedule:
+    # 03:00 UTC. The workflow file on the default branch checks out release/next-PATCH.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      lite_ref:
+        description: 'Lite ref to test. Empty uses the branch selected for this run. The nightly run uses release/next-PATCH.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-e2e-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Place an order
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Choose the Lite ref
+        id: lite
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ inputs.lite_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            echo "ref=release/next-PATCH" >> "$GITHUB_OUTPUT"
+          elif [ -n "$INPUT_REF" ]; then
+            echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Fluid Checkout Lite
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.lite.outputs.ref }}
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare the Docker site
+        env:
+          E2E_BIND_MOUNTS: "1"
+          PLUGINS_SRC: ${{ github.workspace }}/..
+          PLUGINS_CACHE_DIR: ${{ github.workspace }}/e2e/docker/plugins-cache
+        run: |
+          set -euo pipefail
+          cd e2e/docker
+          ./scripts/init-env.sh
+          ./scripts/link-sources.sh
+          ./scripts/build-plugins.sh
+          ./scripts/up.sh
+
+      - name: Install Playwright
+        run: |
+          set -euo pipefail
+          cd e2e
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run the Lite checkout test
+        env:
+          CI: "1"
+          WP_URL: http://localhost:8890
+        run: |
+          set -euo pipefail
+          cd e2e
+          npx playwright test
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

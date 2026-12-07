@@ -1,0 +1,6 @@
+.env
+plugins-src/
+plugins-cache/
+logs/
+.tmp/
+wp-root/
