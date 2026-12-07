@@ -36,7 +36,8 @@ concurrency:
 jobs:
   e2e:
     name: Place an order
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04. Playwright 1.55.1 cannot install Chromium there.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Choose the Lite ref
