@@ -411,6 +411,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Compatibility with theme Synex.
+* Added: Instant postcode validation.
 * Improved: Compatibility with WooCommerce 11.4.
 * Improved: PHPUnit uses a shared WordPress test install via componentsCache in gulp-settings.local.json. npm test prints the installed WordPress version after the results.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
