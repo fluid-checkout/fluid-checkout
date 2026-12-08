@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: Fluid Checkout\n"
 "Last-Translator: Fluid Checkout\n"
-"POT-Creation-Date: 2026-11-18 20:47+0000\n"
+"POT-Creation-Date: 2026-11-30 22:06+0000\n"
 "Report-Msgid-Bugs-To: https://fluidcheckout.com/support\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
@@ -27,27 +27,27 @@ msgid "Apply"
 msgstr ""
 
 #. translators: %s: Form field label
-#: inc/checkout-coupon-codes.php:422, inc/checkout-hide-optional-fields.php:472
+#: inc/checkout-coupon-codes.php:425, inc/checkout-hide-optional-fields.php:472
 msgid "Add %s"
 msgstr ""
 
-#: inc/checkout-coupon-codes.php:519
+#: inc/checkout-coupon-codes.php:522
 msgid "Remove"
 msgstr ""
 
-#: inc/checkout-coupon-codes.php:605, inc/admin/admin-notice-db-migrations-applied.php:59, inc/admin/admin-notice-new-settings-page.php:53, inc/admin/admin-notice-settings-legacy-cleanup.php:126, inc/admin/admin-settings-renderer.php:403
+#: inc/checkout-coupon-codes.php:608, inc/admin/admin-notice-db-migrations-applied.php:59, inc/admin/admin-notice-new-settings-page.php:53, inc/admin/admin-notice-settings-legacy-cleanup.php:126, inc/admin/admin-settings-renderer.php:403
 msgid "Dismiss"
 msgstr ""
 
-#: inc/checkout-fields.php:173
+#: inc/checkout-fields.php:181
 msgid "Order number and receipt will be sent to this email address."
 msgstr ""
 
-#: inc/checkout-fields.php:200
+#: inc/checkout-fields.php:208
 msgid "Account password"
 msgstr ""
 
-#: inc/checkout-fields.php:268
+#: inc/checkout-fields.php:276
 msgid "Apartment, unit, building, floor, etc."
 msgstr ""
 
@@ -4049,7 +4049,7 @@ msgstr ""
 msgid "Theme Betheme"
 msgstr ""
 
-#: inc/compat/themes/compat-theme-betheme.php:189, inc/compat/themes/compat-theme-bookshelf.php:107, inc/compat/themes/compat-theme-kapee.php:129, inc/compat/themes/compat-theme-nyture.php:82, inc/compat/themes/compat-theme-porto.php:224, inc/compat/themes/compat-theme-pressmart.php:187, inc/compat/themes/compat-theme-thegem.php:165, inc/compat/themes/compat-theme-woodmart.php:186
+#: inc/compat/themes/compat-theme-betheme.php:189, inc/compat/themes/compat-theme-bookshelf.php:107, inc/compat/themes/compat-theme-kapee.php:129, inc/compat/themes/compat-theme-nyture.php:82, inc/compat/themes/compat-theme-porto.php:224, inc/compat/themes/compat-theme-pressmart.php:187, inc/compat/themes/compat-theme-thegem.php:165, inc/compat/themes/compat-theme-woodmart.php:206
 msgid "Checkout progress"
 msgstr ""
 
@@ -4169,23 +4169,23 @@ msgstr ""
 msgid "Output the checkout steps section from The Gem theme when using Fluid Checkout header and footer."
 msgstr ""
 
-#: inc/compat/themes/compat-theme-woodmart.php:179
+#: inc/compat/themes/compat-theme-woodmart.php:199
 msgid "Theme Woodmart"
 msgstr ""
 
-#: inc/compat/themes/compat-theme-woodmart.php:187
+#: inc/compat/themes/compat-theme-woodmart.php:207
 msgid "Output the checkout steps section from the Woodmart theme when using Fluid Checkout header and footer."
 msgstr ""
 
-#: inc/compat/themes/compat-theme-woodmart.php:195
+#: inc/compat/themes/compat-theme-woodmart.php:215
 msgid "Checkout options"
 msgstr ""
 
-#: inc/compat/themes/compat-theme-woodmart.php:196
+#: inc/compat/themes/compat-theme-woodmart.php:216
 msgid "Disable the theme checkout options"
 msgstr ""
 
-#: inc/compat/themes/compat-theme-woodmart.php:197
+#: inc/compat/themes/compat-theme-woodmart.php:217
 msgid "The options display product image, quantity field, remove button and link to product page added by the theme are disabled by default."
 msgstr ""
 
