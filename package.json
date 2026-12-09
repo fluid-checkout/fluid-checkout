@@ -11,7 +11,7 @@
     "build": "wp-scripts build --webpack-src-dir=blocks",
     "install-wp-tests": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; bash bin/install-wp-tests.sh wp_tests_fluid_checkout root root'",
     "install-composer-dependencies": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; bash bin/install-composer-dependencies.sh'",
-    "test": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; COMPOSER=composer.dev.json composer test'",
+    "test": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; COMPOSER=composer.dev.json composer test; TEST_EXIT=$?; node \"$PLUGIN_DIR/bin/print-wp-tests-core-version.js\" \"$PLUGIN_DIR\"; exit $TEST_EXIT'",
     "test:filter": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; ./vendor-dev/bin/phpunit --configuration ./phpunit.xml.dist --filter \"$1\"' --",
     "sync:shared": "node fluid-checkout-standards/scripts/sync-shared-files.js",
     "plugins:cache": "node fluid-checkout-standards/scripts/plugins-cache.js",

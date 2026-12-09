@@ -3,6 +3,18 @@
 
 	"pluginZipPath": "/Users/your-username/Downloads",
 
+	"componentsCache": {
+		"pluginsCacheDir": "~/Local Sites/_shared/plugins-cache",
+		"themesCacheDir": "~/Local Sites/_shared/themes-cache",
+		"wpTestsLibDir": "~/Local Sites/_shared/wp-tests/wordpress-tests-lib",
+		"wpTestsCoreDir": "~/Local Sites/_shared/wp-tests/wordpress",
+		"key": "",
+		"secret": "",
+		"bucket": "",
+		"region": "",
+		"endpoint": ""
+	},
+
 	"translationAPIs": [
 		{
 			"type": "deepl",

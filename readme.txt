@@ -411,8 +411,10 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Compatibility with theme Synex.
+* Added: Compatibility with plugin Helcim Commerce for WooCommerce.
 * Added: Compatibility with plugin GLS for WooCommerce (by GLS).
 * Improved: Compatibility with WooCommerce 11.4.
+* Improved: PHPUnit uses a shared WordPress test install via componentsCache in gulp-settings.local.json. npm test prints the installed WordPress version after the results.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
 * Fixed: Background of the guest checkout section separator not matching the background behind it with some design templates and themes.
@@ -421,6 +423,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: State and country fields rendered as a hidden input no longer use a label `for` attribute that points at that hidden input. The label is restored when the state field becomes a text box or dropdown.
 * Fixed: Address fields filled by autofill being cleared while the checkout is updating, or not triggering a checkout update.
 * Fixed: Google API key field squeezed to a tiny width on the Address autocomplete settings when the admin language uses longer button labels.
+* Fixed: Extra processing on every option read on the site caused by settings profiles.
 
 = 5.0.1 - 2026-11-18 =
 

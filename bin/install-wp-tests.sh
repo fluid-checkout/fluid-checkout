@@ -26,7 +26,18 @@ DB_HOST=${4-localhost}
 WP_VERSION=${5-latest}
 SKIP_DB_CREATE=${6-false}
 
-# Set temporary directory
+# Permanent install paths (~/Local Sites/_shared/wp-tests/ by default) via gulp-settings.local.json.
+CALLER_PLUGIN_DIR="$(pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [ -z "$WP_TESTS_DIR" ] || [ -z "$WP_CORE_DIR" ]; then
+	if command -v node > /dev/null; then
+		# shellcheck disable=SC1090
+		eval "$(node "$PLUGIN_DIR/bin/resolve-wp-tests-paths.js" --shell "$CALLER_PLUGIN_DIR")"
+	fi
+fi
+
+# Fallback when node is unavailable and env vars are unset.
 TMPDIR=${TMPDIR-/tmp}
 TMPDIR=$(echo $TMPDIR | sed -e "s/\/$//")
 WP_TESTS_DIR=${WP_TESTS_DIR-$TMPDIR/wordpress-tests-lib}
@@ -86,23 +97,23 @@ determine_wp_tests_tag() {
 # Function to install WordPress
 install_wp() {
 	# Check if the WordPress core directory exists
-	if [ -d $WP_CORE_DIR ]; then
+	if [ -d "$WP_CORE_DIR" ]; then
 		# Check if WordPress is already installed
-		if [ -f $WP_CORE_DIR/wp-load.php ]; then
+		if [ -f "$WP_CORE_DIR/wp-load.php" ]; then
 			echo "WordPress core directory already exists and seems to be installed. Skipping..."
 			echo ""
 			return
 		else
 			echo "WordPress core directory exists but installation seems incomplete. Cleaning up..."
 			echo ""
-			rm -rf $WP_CORE_DIR
+			rm -rf "$WP_CORE_DIR"
 		fi
 	fi
 
 	# Maybe create the WordPress core directory
-	if [ ! -d $WP_CORE_DIR ]; then
+	if [ ! -d "$WP_CORE_DIR" ]; then
 		echo "Creating WordPress core directory..."
-		mkdir -p $WP_CORE_DIR
+		mkdir -p "$WP_CORE_DIR"
 	fi
 
 	# Download and extract WordPress
@@ -110,7 +121,7 @@ install_wp() {
 		mkdir -p $TMPDIR/wordpress-trunk
 		rm -rf $TMPDIR/wordpress-trunk/*
 		svn export --quiet https://core.svn.wordpress.org/trunk $TMPDIR/wordpress-trunk/wordpress
-		mv $TMPDIR/wordpress-trunk/wordpress/* $WP_CORE_DIR
+		mv "$TMPDIR/wordpress-trunk/wordpress/"* "$WP_CORE_DIR"
 	else
 		if [ $WP_VERSION == 'latest' ]; then
 			local ARCHIVE_NAME='latest'
@@ -139,14 +150,14 @@ install_wp() {
 		download https://wordpress.org/${ARCHIVE_NAME}.tar.gz $TMPDIR/wordpress.tar.gz
 		echo ""
 		echo "Extracting WordPress version $ARCHIVE_NAME"
-		tar --strip-components=1 -zxmf $TMPDIR/wordpress.tar.gz -C $WP_CORE_DIR
+		tar --strip-components=1 -zxmf "$TMPDIR/wordpress.tar.gz" -C "$WP_CORE_DIR"
 
 		# Check if the WordPress core directory exists
-		if [ -d $WP_CORE_DIR ]; then
+		if [ -d "$WP_CORE_DIR" ]; then
 			echo "WordPress installed"
 			echo ""
 			echo "Downloading db.php for MySQLi support..."
-			download https://raw.githubusercontent.com/markoheijnen/wp-mysqli/master/db.php $WP_CORE_DIR/wp-content/db.php
+			download https://raw.githubusercontent.com/markoheijnen/wp-mysqli/master/db.php "$WP_CORE_DIR/wp-content/db.php"
 			echo "Done."
 		else
 			echo "Error: WordPress core directory does not exist. Installation failed."
@@ -168,31 +179,31 @@ install_test_suite() {
 	fi
 	
 	# Check if the test suite directory exists
-	if [ -d $WP_TESTS_DIR ]; then
+	if [ -d "$WP_TESTS_DIR" ]; then
 		# Check if the test suite is already installed
-		if [ -f $WP_TESTS_DIR/includes/functions.php ]; then
+		if [ -f "$WP_TESTS_DIR/includes/functions.php" ]; then
 			echo "Test suite directory already exists and seems to be installed. Exiting..."
 			echo ""
 			return
 		else
 			echo "Test suite directory exists but installation seems incomplete. Reinstalling..."
 			echo ""
-			rm -rf $WP_TESTS_DIR
+			rm -rf "$WP_TESTS_DIR"
 		fi
 	fi
 
 	# Create the test suite directory
-	mkdir -p $WP_TESTS_DIR
+	mkdir -p "$WP_TESTS_DIR"
 	# Export the test suite from the WordPress develop repository
-	rm -rf $WP_TESTS_DIR/{includes,data}
-	svn export --quiet --ignore-externals https://develop.svn.wordpress.org/${WP_TESTS_TAG}/tests/phpunit/includes/ $WP_TESTS_DIR/includes
-	svn export --quiet --ignore-externals https://develop.svn.wordpress.org/${WP_TESTS_TAG}/tests/phpunit/data/ $WP_TESTS_DIR/data
+	rm -rf "$WP_TESTS_DIR/includes" "$WP_TESTS_DIR/data"
+	svn export --quiet --ignore-externals https://develop.svn.wordpress.org/${WP_TESTS_TAG}/tests/phpunit/includes/ "$WP_TESTS_DIR/includes"
+	svn export --quiet --ignore-externals https://develop.svn.wordpress.org/${WP_TESTS_TAG}/tests/phpunit/data/ "$WP_TESTS_DIR/data"
 	
 	# Download the test suite configuration file
-	if [ ! -f wp-tests-config.php ]; then
+	if [ ! -f "$WP_TESTS_DIR/wp-tests-config.php" ]; then
 		download https://develop.svn.wordpress.org/${WP_TESTS_TAG}/wp-tests-config-sample.php "$WP_TESTS_DIR"/wp-tests-config.php
 		# Modify the test suite configuration file
-		WP_CORE_DIR=$(echo $WP_CORE_DIR | sed "s:/\+$::")
+		WP_CORE_DIR=$(echo "$WP_CORE_DIR" | sed "s:/\+$::")
 		sed $ioption "s:dirname( __FILE__ ) . '/src/':'$WP_CORE_DIR/':" "$WP_TESTS_DIR"/wp-tests-config.php
 		sed $ioption "s:__DIR__ . '/src/':'$WP_CORE_DIR/':" "$WP_TESTS_DIR"/wp-tests-config.php
 		sed $ioption "s/youremptytestdbnamehere/$DB_NAME/" "$WP_TESTS_DIR"/wp-tests-config.php
