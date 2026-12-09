@@ -16,6 +16,21 @@
 	background-color: transparent;
 }
 
+.fc-settings-field--paragraph.wc-settings-row-fc-design-template-split-one-column-sidebar-notice {
+	padding-top: 0;
+	margin-inline-start: calc( #{$fc-settings-field-label-width} + #{$fc-settings-field-inline-gap} );
+}
+
+.fc-settings-field--paragraph.wc-settings-row-fc-design-template-split-one-column-sidebar-notice.hidden {
+	display: none !important; // Override block layout so settings conditionals can hide this row
+}
+
+@media ( max-width: $fc-settings-content-max-width - 1px ) {
+	.fc-settings-field--paragraph.wc-settings-row-fc-design-template-split-one-column-sidebar-notice {
+		margin-inline-start: 0;
+	}
+}
+
 
 
 .fc-settings-radio-options {

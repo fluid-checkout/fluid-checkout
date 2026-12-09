@@ -135,21 +135,6 @@ class FluidCheckout_Settings_Checkout {
 					),
 
 					array(
-						'type'              => 'fc_paragraph',
-						'desc'              => sprintf(
-							/* translators: 1: URL to the Trust badges settings page. 2: URL to the WordPress Widgets screen. */
-							__( 'When using the <em>"1 column"</em> layout with the <em>"Split"</em> design template, a right column is shown only if the page sidebar widget area is active (Checkout Sidebar, Cart Sidebar, or Order Received Sidebar). Otherwise the page stays as a single column with Split styles. Add widgets via <a href="%1$s" data-fc-settings-nav-link="trust_symbols">Trust badges</a> or <a href="%2$s">Appearance > Widgets</a>.', 'fluid-checkout' ),
-							esc_url( class_exists( 'FluidCheckout_Admin_Settings_Page' ) ? FluidCheckout_Admin_Settings_Page::instance()->get_settings_url( 'trust_symbols' ) : '' ),
-							esc_url( admin_url( 'widgets.php' ) )
-						),
-						'id'                => 'fc_design_template_split_one_column_sidebar_notice',
-						'custom_attributes' => array(
-							'data-conditional-id'    => 'fc_design_template,fc_checkout_column_layout',
-							'data-conditional-value' => 'split,one_column',
-						),
-					),
-
-					array(
 						'title'                 => __( 'Split column background', 'fluid-checkout' ),
 						'desc'                  => '',
 						'desc_tip'              => __( 'Choose a background color for the Split design secondary column. Leave empty to use the order summary background color.', 'fluid-checkout' ) . '<br>' . __( 'HTML color value. ie: #f3f3f3', 'fluid-checkout' ),
@@ -727,11 +712,98 @@ class FluidCheckout_Settings_Checkout {
 				)
 			);
 
+			// Maybe add Split + 1 column sidebar notice
+			$settings = self::maybe_add_split_one_column_sidebar_notice_field( $settings );
+
 			// Maybe adjust coupon codes settings when WooCommerce coupons are disabled
 			$settings = self::maybe_adjust_coupon_codes_checkout_settings_when_wc_disabled( $settings );
 		}
 
 		return $settings;
+	}
+
+
+
+	/**
+	 * Whether to show the admin notice for Split design with 1 column layout and empty sidebars.
+	 */
+	public static function should_show_split_one_column_sidebar_admin_notice() {
+		// Bail if PRO checkout layout is not available
+		if ( ! class_exists( 'FluidCheckout_PRO_CheckoutLayout' ) ) { return true; }
+
+		$checkout_layout = FluidCheckout_PRO_CheckoutLayout::instance();
+
+		// Bail if checkout trust badge widget areas are not enabled or checkout sidebar has no widgets
+		if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_enable_checkout_widget_areas' ) ) { return true; }
+		if ( ! $checkout_layout->has_split_one_column_sidebar_widgets() ) { return true; }
+
+		// Bail if cart trust badge widget areas are enabled but cart sidebar has no widgets
+		if ( class_exists( 'FluidCheckout_PRO_CartPage' ) && FluidCheckout_PRO_CartPage::instance()->is_feature_enabled() ) {
+			if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_pro_enable_cart_widget_areas' ) ) { return true; }
+			if ( ! $checkout_layout->has_split_one_column_cart_sidebar_widgets() ) { return true; }
+		}
+
+		// Bail if thank you trust badge widget areas are not enabled or thank you sidebar has no widgets
+		if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_pro_enable_order_received_widget_areas' ) ) { return true; }
+		if ( ! $checkout_layout->has_split_one_column_order_received_sidebar_widgets() ) { return true; }
+
+		return false;
+	}
+
+
+
+	/**
+	 * Get the admin notice field for Split design with 1 column layout and empty sidebars.
+	 */
+	public static function get_split_one_column_sidebar_notice_field() {
+		$trust_badges_url = class_exists( 'FluidCheckout_Admin_Settings_Page' ) ? FluidCheckout_Admin_Settings_Page::instance()->get_settings_url( 'trust_symbols' ) : '';
+
+		return array(
+			'type'              => 'fc_paragraph',
+			'desc'              => sprintf(
+				/* translators: 1: URL to the Trust badges settings page. 2: URL to the WordPress Widgets screen. */
+				__( 'Split template with 1 column layout shows without the secondary column unless a widget is added to the sidebar. Enable <a href="%1$s" data-fc-settings-nav-link="trust_symbols">trust badges</a> and add widgets from <a href="%2$s">Appearance > Widgets</a>.', 'fluid-checkout' ),
+				esc_url( $trust_badges_url ),
+				esc_url( admin_url( 'widgets.php' ) )
+			),
+			'id'                => 'fc_design_template_split_one_column_sidebar_notice',
+			'row_class'         => 'fc-design-template-split-one-column-sidebar-notice',
+			'custom_attributes' => array(
+				'data-conditional-id'    => 'fc_design_template,fc_checkout_column_layout',
+				'data-conditional-value' => 'split,one_column',
+			),
+		);
+	}
+
+
+
+	/**
+	 * Maybe add the Split + 1 column sidebar notice after the design template field.
+	 *
+	 * @param   array  $settings  Checkout settings fields.
+	 */
+	public static function maybe_add_split_one_column_sidebar_notice_field( $settings ) {
+		// Bail if the notice should not show
+		if ( ! self::should_show_split_one_column_sidebar_admin_notice() ) { return $settings; }
+
+		$notice        = self::get_split_one_column_sidebar_notice_field();
+		$new_settings  = array();
+		$notice_inserted = false;
+
+		// Insert notice after the design template field
+		foreach ( $settings as $setting ) {
+			$new_settings[] = $setting;
+
+			if ( is_array( $setting ) && array_key_exists( 'id', $setting ) && 'fc_design_template' === $setting[ 'id' ] ) {
+				$new_settings[] = $notice;
+				$notice_inserted = true;
+			}
+		}
+
+		// Bail if design template field was not found
+		if ( ! $notice_inserted ) { return $settings; }
+
+		return $new_settings;
 	}
 
 

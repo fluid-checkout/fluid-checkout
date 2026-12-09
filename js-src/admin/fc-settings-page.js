@@ -493,6 +493,29 @@
 
 
 	/**
+	 * Sync selected class on all layout / template option groups on load.
+	 */
+	var initializeLayoutOptionSelectedStates = function() {
+		var groups;
+		var i;
+		var checkedInput;
+
+		groups = document.querySelectorAll( _settings.layoutOptionsSelector );
+
+		// Iterate layout option groups
+		for ( i = 0; i < groups.length; i++ ) {
+			checkedInput = groups[ i ].querySelector( 'input[type="radio"]:checked' );
+
+			// Maybe sync the selected state for the checked option
+			if ( checkedInput ) {
+				syncLayoutOptionSelectedState( checkedInput );
+			}
+		}
+	};
+
+
+
+	/**
 	 * Whether the field row is a locked (disabled) settings field kept visible for discovery.
 	 *
 	 * @param   {Element}  fieldRow  The visibility container element.
@@ -1587,6 +1610,9 @@
 
 		// Initialize conditionals
 		initializeConditionals();
+
+		// Sync layout and template option selected styles
+		initializeLayoutOptionSelectedStates();
 
 		// Align shared selects, including copies inside tabs that are hidden on load
 		syncMirroredSelectsOnLoad();
