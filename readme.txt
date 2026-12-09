@@ -417,6 +417,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.
 * Improved: Show a notice on the coupon codes settings when WooCommerce coupons are disabled, with a link to enable them.
 * Improved: Disable coupon codes settings on the checkout and cart settings when WooCommerce coupons are disabled.
+* Improved: Clearer tooltips for side cart open-after-add-to-cart settings.
 * Improved: Coupon code messages at checkout, including on block themes and with the Astra, Neve, and Woodmart themes.
 * Improved: Checkout radio buttons and checkboxes with the Twenty Twenty-One theme.
 * Improved: Admin preview of the side cart uses a smaller cart and cross-sells so the open drawer stays readable.

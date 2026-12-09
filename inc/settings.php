@@ -249,9 +249,10 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 			'fc_pro_enable_side_cart'                                       => 'no',
 			'fc_pro_side_cart_position'                                     => 'right',
 			'fc_pro_side_cart_open_after_add_to_cart'                       => 'yes',
+			'fc_pro_side_cart_open_after_add_to_cart_mobile'                => 'no',
 			'fc_pro_side_cart_floating_button_position'                     => 'none',
 			'fc_pro_side_cart_section_position_coupon_code'                 => 'footer',
-			'fc_pro_side_cart_section_position_cross_sells'                 => 'after_cart_items',
+			'fc_pro_side_cart_section_position_cross_sells'                 => 'none',
 
 			// =============================== ORDER RECEIVED (THANK YOU) ===============================
 			'fc_pro_enable_order_received'                                  => 'yes',
@@ -1063,6 +1064,15 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 			}
 
 			$update_values[ $option[ 'id' ] ] = $value;
+		}
+
+		// Side cart mobile open-after-add-to-cart only applies when the desktop option is enabled.
+		// The mobile field is hidden when desktop is off, so clear it whenever desktop is turned off.
+		if (
+			array_key_exists( 'fc_pro_side_cart_open_after_add_to_cart', $update_values )
+			&& 'yes' !== $update_values[ 'fc_pro_side_cart_open_after_add_to_cart' ]
+		) {
+			$update_values[ 'fc_pro_side_cart_open_after_add_to_cart_mobile' ] = 'no';
 		}
 
 		return $update_values;

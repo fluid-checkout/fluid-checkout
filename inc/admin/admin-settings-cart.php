@@ -303,7 +303,7 @@ class FluidCheckout_Settings_Cart {
 					array(
 						'title'             => __( 'Position', 'fluid-checkout' ),
 						'desc'              => '',
-						'desc_tip'          => __( 'Select which side of the screen the side cart drawer slides in from. Automatically reversed when using a right-to-left language.', 'fluid-checkout' ),
+						'desc_tip'          => __( 'Select which side of the screen the side cart drawer slides in from. The same side is used for left-to-right and right-to-left languages.', 'fluid-checkout' ),
 						'id'                => 'fc_pro_side_cart_position',
 						'type'              => 'fc_select',
 						'options'           => array(
@@ -323,13 +323,30 @@ class FluidCheckout_Settings_Cart {
 					array(
 						'title'             => __( 'Add to cart', 'fluid-checkout' ),
 						'desc'              => __( 'Open the side cart after adding a product to the cart on desktop devices', 'fluid-checkout' ),
-						'desc_tip'          => __( 'Does not open automatically on mobile devices, where the drawer covers the full screen and would interrupt shopping.', 'fluid-checkout' ),
+						'desc_tip'          => __( 'On tablets and larger screens, the drawer opens beside the page so shoppers can keep browsing. Use the option below to include phones and other narrow screens.', 'fluid-checkout' ),
 						'id'                => 'fc_pro_side_cart_open_after_add_to_cart',
 						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_side_cart_open_after_add_to_cart' ),
 						'type'              => 'checkbox',
 						'custom_attributes' => array(
 							'data-conditional-id'    => 'fc_pro_enable_side_cart',
 							'data-conditional-value' => 'yes',
+						),
+						'autoload'          => false,
+						'disabled'          => true,
+						'requires'          => 'pro',
+					),
+
+					array(
+						'title'             => '',
+						'desc'              => __( 'Open also on mobile', 'fluid-checkout' ),
+						'desc_tip'          => __( 'On phones and other narrow screens, the drawer covers the full screen. Only available when the setting above is enabled.', 'fluid-checkout' ),
+						'id'                => 'fc_pro_side_cart_open_after_add_to_cart_mobile',
+						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_side_cart_open_after_add_to_cart_mobile' ),
+						'type'              => 'checkbox',
+						'custom_attributes' => array(
+							'data-conditional-id'    => 'fc_pro_enable_side_cart,fc_pro_side_cart_open_after_add_to_cart',
+							'data-conditional-value' => 'yes,yes',
+							'aria-label'             => __( 'Open the side cart after adding a product to the cart on mobile devices', 'fluid-checkout' ),
 						),
 						'autoload'          => false,
 						'disabled'          => true,
