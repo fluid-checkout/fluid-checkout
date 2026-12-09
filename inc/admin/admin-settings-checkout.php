@@ -733,18 +733,25 @@ class FluidCheckout_Settings_Checkout {
 
 		$checkout_layout = FluidCheckout_PRO_CheckoutLayout::instance();
 
-		// Bail if checkout trust badge widget areas are not enabled or checkout sidebar has no widgets
+		// Bail if checkout trust badge widget areas are not enabled
 		if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_enable_checkout_widget_areas' ) ) { return true; }
+
+		// Bail if checkout sidebar has no widgets
 		if ( ! $checkout_layout->has_split_one_column_sidebar_widgets() ) { return true; }
 
-		// Bail if cart trust badge widget areas are enabled but cart sidebar has no widgets
+		// Maybe check cart sidebar widgets when cart page feature is enabled
 		if ( class_exists( 'FluidCheckout_PRO_CartPage' ) && FluidCheckout_PRO_CartPage::instance()->is_feature_enabled() ) {
+			// Bail if cart trust badge widget areas are not enabled
 			if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_pro_enable_cart_widget_areas' ) ) { return true; }
+
+			// Bail if cart sidebar has no widgets
 			if ( ! $checkout_layout->has_split_one_column_cart_sidebar_widgets() ) { return true; }
 		}
 
-		// Bail if thank you trust badge widget areas are not enabled or thank you sidebar has no widgets
+		// Bail if thank you trust badge widget areas are not enabled
 		if ( 'yes' !== FluidCheckout_Settings::instance()->get_option( 'fc_pro_enable_order_received_widget_areas' ) ) { return true; }
+
+		// Bail if thank you sidebar has no widgets
 		if ( ! $checkout_layout->has_split_one_column_order_received_sidebar_widgets() ) { return true; }
 
 		return false;
@@ -794,6 +801,7 @@ class FluidCheckout_Settings_Checkout {
 		foreach ( $settings as $setting ) {
 			$new_settings[] = $setting;
 
+			// Maybe insert the notice after the design template field
 			if ( is_array( $setting ) && array_key_exists( 'id', $setting ) && 'fc_design_template' === $setting[ 'id' ] ) {
 				$new_settings[] = $notice;
 				$notice_inserted = true;
