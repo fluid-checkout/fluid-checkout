@@ -157,8 +157,8 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 
 			// =============================== CHECKOUT VISIBILITY & DISPLAY ===============================
 			'fc_hide_site_header_footer_at_checkout'                        => 'yes',
-			'fc_show_shipping_section_highlighted'                          => 'yes',
-			'fc_show_billing_section_highlighted'                           => 'yes',
+			'fc_show_shipping_section_highlighted'                          => 'no',
+			'fc_show_billing_section_highlighted'                           => 'no',
 
 			// =============================== EXPRESS CHECKOUT ===============================
 			'fc_enable_checkout_express_checkout'                           => 'no',
@@ -784,11 +784,11 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 
 		// Unmanaged keys: only serve from a warm effective cache (do not bootstrap on unrelated get_option calls)
 		if ( ! $is_managed ) {
-			$active_slug = $this->get_active_profile_slug();
-			$context_slug = $this->get_context_profile_slug();
-			$cached = wp_cache_get( $this->get_effective_cache_key( $active_slug, $context_slug ), self::CACHE_GROUP );
+			// Get effective map already loaded this request or warm in object cache
+			$cached = $this->get_stored_effective_values_if_cached();
 
-			if ( false !== $cached && is_array( $cached ) && array_key_exists( $option, $cached ) ) {
+			// Return the warm profile extra when present
+			if ( null !== $cached && array_key_exists( $option, $cached ) ) {
 				return $cached[ $option ];
 			}
 

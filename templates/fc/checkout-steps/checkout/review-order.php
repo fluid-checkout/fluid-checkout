@@ -12,8 +12,8 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 11.2.2
- * @fc-version 5.0.0
+ * @version 11.4.0
+ * @fc-version 5.0.2
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -88,6 +88,17 @@ defined( 'ABSPATH' ) || exit;
 									 */
 									do_action( 'fc_order_summary_cart_item_details', $cart_item, $cart_item_key, $_product );
 								?>
+								<?php
+								/**
+								 * Fires after the cart item data is rendered in the checkout review order table.
+								 *
+								 * @since 11.4.0
+								 * @param array  $cart_item     The cart item data.
+								 * @param string $cart_item_key The cart item key.
+								 */
+								do_action( 'woocommerce_checkout_after_cart_item_meta', $cart_item, $cart_item_key );
+								?>
+							<?php // CHANGE: Continue FC order summary product row markup after cart item meta hook ?>
 							</div>
 
 						</div>

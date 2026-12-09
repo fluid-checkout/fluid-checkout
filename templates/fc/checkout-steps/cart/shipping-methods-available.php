@@ -6,27 +6,27 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package fluid-checkout
- * @version 5.0.0
+ * @version 5.0.1
  * @wc-version 11.2.0
  * @original plugins/woocommerce/templates/cart/cart-shipping.php
  */
 
 defined( 'ABSPATH' ) || exit;
+// CHANGE: Add variables to determine if there are shipping methods available to display
 $formatted_destination     = isset( $formatted_destination ) ? $formatted_destination : WC()->countries->get_formatted_address( $package['destination'], ', ' );
 $has_calculated_shipping   = ! empty( $has_calculated_shipping );
 $has_available_methods     = ! empty( $available_methods ) && is_array( $available_methods );
 $requires_shipping_address = 'yes' === FluidCheckout_Settings::instance()->get_option( 'woocommerce_shipping_cost_requires_address' );
 
 // CHANGE: A saved address can produce rates before WooCommerce sets `has_calculated_shipping`.
-// The address prompt must stay hidden once those rates are actually shown.
 $can_display_shipping_rates = ( is_checkout() && ( ! $requires_shipping_address || $has_calculated_shipping ) ) || ( FluidCheckout_Steps::instance()->is_cart_page_or_fragment() && WC()->cart->show_shipping() );
-$shipping_rates_displayed   = $has_available_methods && $can_display_shipping_rates;
 ?>
 
 <?php // CHANGE: Remove shipping totals table row elements ?>
 
 <div class="shipping shipping-method__package" data-title="<?php echo esc_attr( $package_name ); ?>" data-package-index="<?php echo esc_attr( $package_index ); ?>">
 
+	<?php // CHANGE: Change criteria to show shipping methods or error/instructions message ?>
 	<?php if ( $can_display_shipping_rates ) : ?>
 
 		<?php // CHANGE: Conditionally add the shipping package name ?>
@@ -34,6 +34,7 @@ $shipping_rates_displayed   = $has_available_methods && $can_display_shipping_ra
 			<p class="shipping-method__package-name"><?php echo esc_html( $package_name ); ?></p>
 		<?php endif; ?>
 
+		<?php // CHANGE: Change how to determine if there are shipping methods available to display ?>
 		<?php if ( $has_available_methods ) : ?>
 
 			<?php // CHANGE: Add filter to let developers change the shipping methods wrapper element markup ?>
@@ -146,8 +147,8 @@ $shipping_rates_displayed   = $has_available_methods && $can_display_shipping_ra
 		</div>
 	<?php endif; ?>
 
-	<?php // CHANGE: Show the address prompt only when rates are not displayed. A complete saved address can have rates before shipping is marked calculated. ?>
-	<?php if ( ( is_checkout() || FluidCheckout_Steps::instance()->is_cart_page_or_fragment() ) && $requires_shipping_address && ! $has_calculated_shipping && ! $shipping_rates_displayed ) : ?>
+	<?php // CHANGE: Show the address prompt only on the checkout page, as the cart shipping calculator section already shows the address message ?>
+	<?php if ( is_checkout() && $requires_shipping_address && ! $has_calculated_shipping ) : ?>
 		<div class="fc-shipping-method__incomplete-address shipping-method__package">
 			<div class="shipping-method__options">
 				<?php echo wp_kses_post( apply_filters( 'woocommerce_shipping_may_be_available_html', __( 'Enter your address to view shipping options.', 'woocommerce' ) ) ); ?>
