@@ -9360,7 +9360,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 			// especially those used by filters hooked to `fc_set_parsed_posted_data` below.
 			$this->posted_data = $new_posted_data;
 
-			// Restore empty country/state before persist runs, so a refresh/race cannot persist `''`
+			// Restore empty country/state/postcode before persist runs, so a refresh/race cannot persist `''`
 			$new_posted_data = $this->maybe_restore_empty_address_fields( $new_posted_data );
 			$this->posted_data = $new_posted_data;
 
@@ -9464,11 +9464,11 @@ class FluidCheckout_Steps extends FluidCheckout {
 	}
 
 	/**
-	 * Get a stored country/state value from the customer object, falling back to the checkout session.
+	 * Get a stored address field value from the customer object, falling back to the checkout session.
 	 * Uses the `edit` context so `woocommerce_customer_get_*` does not parse posted data and persist
 	 * empty AJAX values before `$_POST` is restored.
 	 *
-	 * @param  string  $field_key  Checkout field key (ie. shipping_state).
+	 * @param  string  $field_key  Checkout field key (ie. shipping_state, shipping_postcode).
 	 */
 	public function get_stored_address_field_value( $field_key ) {
 		$getter = 'get_' . $field_key;
@@ -9487,69 +9487,152 @@ class FluidCheckout_Steps extends FluidCheckout {
 		return '';
 	}
 
+
 	/**
-	 * Restore empty country/state onto parsed posted data and `$_POST` from stored customer/session values.
-	 * Same-country only for state, so a real country change can still clear it.
+	 * Whether the checkout payload explicitly sent an address field as an empty string.
 	 *
-	 * Also set the AJAX `s_*` / `country` / `state` keys on `$_POST`.
+	 * @param  array   $posted_data  Parsed checkout posted data.
+	 * @param  string  $field_key    Checkout field key.
+	 * @param  string  $post_key     AJAX `$_POST` key, or empty when none applies.
+	 */
+	private function is_checkout_address_field_posted_empty( $posted_data, $field_key, $post_key = '' ) {
+		// Posted in parsed `post_data` with an empty value
+		if ( array_key_exists( $field_key, $posted_data ) ) {
+			$value = $posted_data[ $field_key ];
+			if ( ! is_string( $value ) ) {
+				return null === $value || '' === $value;
+			}
+
+			return '' === $value;
+		}
+
+		// Posted only on the AJAX field list with an empty value
+		if ( '' !== $post_key && isset( $_POST[ $post_key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			return '' === wc_clean( wp_unslash( $_POST[ $post_key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		}
+
+		return false;
+	}
+
+
+	/**
+	 * Read a posted address field from parsed data or the AJAX field list.
+	 *
+	 * @param  array   $posted_data  Parsed checkout posted data.
+	 * @param  string  $field_key    Checkout field key.
+	 * @param  string  $post_key     AJAX `$_POST` key, or empty when none applies.
+	 */
+	private function get_effective_posted_address_field_value( $posted_data, $field_key, $post_key = '' ) {
+		if ( array_key_exists( $field_key, $posted_data ) ) {
+			$value = $posted_data[ $field_key ];
+			return is_string( $value ) ? $value : '';
+		}
+
+		if ( '' !== $post_key && isset( $_POST[ $post_key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$value = wc_clean( wp_unslash( $_POST[ $post_key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			return is_string( $value ) ? $value : '';
+		}
+
+		return null;
+	}
+
+
+	/**
+	 * Whether the postcode is required for a country in the checkout address fields.
+	 *
+	 * @param  string  $country       ISO country code.
+	 * @param  string  $address_type  `shipping` or `billing`.
+	 */
+	private function is_checkout_postcode_required( $country, $address_type ) {
+		// Bail if countries API is not available
+		if ( ! function_exists( 'WC' ) || ! isset( WC()->countries ) || '' === $country ) {
+			return true;
+		}
+
+		$field_prefix = 'shipping' === $address_type ? 'shipping_' : 'billing_';
+		$fields = WC()->countries->get_address_fields( $country, $field_prefix );
+		$postcode_key = $field_prefix . 'postcode';
+
+		// Maybe treat missing locale config as required
+		if ( ! isset( $fields[ $postcode_key ] ) ) {
+			return true;
+		}
+
+		return ! empty( $fields[ $postcode_key ][ 'required' ] );
+	}
+
+
+	/**
+	 * Restore empty country/state/postcode onto parsed posted data and `$_POST` from stored customer/session values.
+	 * Only fields explicitly posted as empty are restored. Same-country only for state and postcode.
+	 * Optional postcodes can be cleared without restoring the previous value.
+	 *
+	 * Also set the AJAX `s_*` / `country` / `state` / `postcode` keys on `$_POST`.
 	 * `WC_AJAX::update_order_review` applies those with `isset()` after `woocommerce_checkout_update_order_review`.
 	 * A missing key leaves the customer unchanged, an empty string clears it.
 	 *
 	 * @param  array  $posted_data  Parsed checkout posted data.
 	 */
 	public function maybe_restore_empty_address_fields( $posted_data = array() ) {
-		// Shipping country: prefer parsed `post_data`, then the AJAX `s_country` field
-		$posted_s_country = array_key_exists( 'shipping_country', $posted_data ) ? $posted_data[ 'shipping_country' ] : ( isset( $_POST[ 's_country' ] ) ? wc_clean( wp_unslash( $_POST[ 's_country' ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$posted_s_country = is_string( $posted_s_country ) ? $posted_s_country : '';
 		$stored_s_country = $this->get_stored_address_field_value( 'shipping_country' );
 
 		// Maybe restore shipping country wiped by a refresh or raced update
-		if ( '' === $posted_s_country && '' !== $stored_s_country ) {
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'shipping_country', 's_country' ) && '' !== $stored_s_country ) {
 			$posted_data[ 'shipping_country' ] = $stored_s_country;
 			$_POST[ 's_country' ] = $stored_s_country;
-			$posted_s_country = $stored_s_country;
 		}
 
-		// Shipping state: prefer parsed `post_data`, then the AJAX `s_state` field
-		$posted_s_state = array_key_exists( 'shipping_state', $posted_data ) ? $posted_data[ 'shipping_state' ] : ( isset( $_POST[ 's_state' ] ) ? wc_clean( wp_unslash( $_POST[ 's_state' ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$posted_s_state = is_string( $posted_s_state ) ? $posted_s_state : '';
+		$posted_s_country = $this->get_effective_posted_address_field_value( $posted_data, 'shipping_country', 's_country' );
+		$posted_s_country = null !== $posted_s_country ? $posted_s_country : '';
 		$stored_s_state = $this->get_stored_address_field_value( 'shipping_state' );
 
 		// Maybe restore shipping state when the country did not change.
 		// A country change sends an empty state on purpose and must not reuse the previous country's code.
-		if ( '' === $posted_s_state && '' !== $stored_s_state && $posted_s_country === $stored_s_country ) {
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'shipping_state', 's_state' ) && '' !== $stored_s_state && $posted_s_country === $stored_s_country ) {
 			$posted_data[ 'shipping_state' ] = $stored_s_state;
 			$_POST[ 's_state' ] = $stored_s_state;
 		}
 
-		// Billing country: prefer parsed `post_data`, then the AJAX `country` field
-		$posted_b_country = array_key_exists( 'billing_country', $posted_data ) ? $posted_data[ 'billing_country' ] : ( isset( $_POST[ 'country' ] ) ? wc_clean( wp_unslash( $_POST[ 'country' ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$posted_b_country = is_string( $posted_b_country ) ? $posted_b_country : '';
+		$stored_s_postcode = $this->get_stored_address_field_value( 'shipping_postcode' );
+
+		// Maybe restore shipping postcode when the country did not change and the locale marks it required.
+		// An empty ZIP on a raced update must not wipe tax destination for the same country.
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'shipping_postcode', 's_postcode' ) && '' !== $stored_s_postcode && $posted_s_country === $stored_s_country && $this->is_checkout_postcode_required( $posted_s_country, 'shipping' ) ) {
+			$posted_data[ 'shipping_postcode' ] = $stored_s_postcode;
+			$_POST[ 's_postcode' ] = $stored_s_postcode;
+		}
+
 		$stored_b_country = $this->get_stored_address_field_value( 'billing_country' );
 
 		// Maybe restore billing country wiped by a refresh or raced update
-		if ( '' === $posted_b_country && '' !== $stored_b_country ) {
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'billing_country', 'country' ) && '' !== $stored_b_country ) {
 			$posted_data[ 'billing_country' ] = $stored_b_country;
 			$_POST[ 'country' ] = $stored_b_country;
-			$posted_b_country = $stored_b_country;
 		}
 
-		// Billing state: prefer parsed `post_data`, then the AJAX `state` field
-		$posted_b_state = array_key_exists( 'billing_state', $posted_data ) ? $posted_data[ 'billing_state' ] : ( isset( $_POST[ 'state' ] ) ? wc_clean( wp_unslash( $_POST[ 'state' ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$posted_b_state = is_string( $posted_b_state ) ? $posted_b_state : '';
+		$posted_b_country = $this->get_effective_posted_address_field_value( $posted_data, 'billing_country', 'country' );
+		$posted_b_country = null !== $posted_b_country ? $posted_b_country : '';
 		$stored_b_state = $this->get_stored_address_field_value( 'billing_state' );
 
 		// Maybe restore billing state when the country did not change
-		if ( '' === $posted_b_state && '' !== $stored_b_state && $posted_b_country === $stored_b_country ) {
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'billing_state', 'state' ) && '' !== $stored_b_state && $posted_b_country === $stored_b_country ) {
 			$posted_data[ 'billing_state' ] = $stored_b_state;
 			$_POST[ 'state' ] = $stored_b_state;
+		}
+
+		$stored_b_postcode = $this->get_stored_address_field_value( 'billing_postcode' );
+
+		// Maybe restore billing postcode when the country did not change and the locale marks it required
+		if ( $this->is_checkout_address_field_posted_empty( $posted_data, 'billing_postcode', 'postcode' ) && '' !== $stored_b_postcode && $posted_b_country === $stored_b_country && $this->is_checkout_postcode_required( $posted_b_country, 'billing' ) ) {
+			$posted_data[ 'billing_postcode' ] = $stored_b_postcode;
+			$_POST[ 'postcode' ] = $stored_b_postcode;
 		}
 
 		return $posted_data;
 	}
 
 	/**
-	 * Prevent empty country/state from a refresh or same-country update from wiping values already
+	 * Prevent empty country/state/postcode from a refresh or same-country update from wiping values already
 	 * saved on the customer before WooCommerce applies `$_POST` address fields.
 	 *
 	 * @param  string  $post_data  Serialized checkout form post data from the AJAX request.
@@ -9588,15 +9671,27 @@ class FluidCheckout_Steps extends FluidCheckout {
 		if ( isset( $_POST[ 's_state' ] ) && ( ! array_key_exists( 'shipping_state', $posted_data ) || '' === $posted_data[ 'shipping_state' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$posted_data[ 'shipping_state' ] = wc_clean( wp_unslash( $_POST[ 's_state' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
+		if ( isset( $_POST[ 's_postcode' ] ) && ( ! array_key_exists( 'shipping_postcode', $posted_data ) || '' === $posted_data[ 'shipping_postcode' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$posted_data[ 'shipping_postcode' ] = wc_clean( wp_unslash( $_POST[ 's_postcode' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		}
 		if ( isset( $_POST[ 'country' ] ) && ( ! array_key_exists( 'billing_country', $posted_data ) || '' === $posted_data[ 'billing_country' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$posted_data[ 'billing_country' ] = wc_clean( wp_unslash( $_POST[ 'country' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
 		if ( isset( $_POST[ 'state' ] ) && ( ! array_key_exists( 'billing_state', $posted_data ) || '' === $posted_data[ 'billing_state' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$posted_data[ 'billing_state' ] = wc_clean( wp_unslash( $_POST[ 'state' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
+		if ( isset( $_POST[ 'postcode' ] ) && ( ! array_key_exists( 'billing_postcode', $posted_data ) || '' === $posted_data[ 'billing_postcode' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$posted_data[ 'billing_postcode' ] = wc_clean( wp_unslash( $_POST[ 'postcode' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		}
+
+		// Restore empty country/state/postcode again after the `$_POST` sync above
+		$posted_data = $this->maybe_restore_empty_address_fields( $posted_data );
 
 		// Get customer object and supported field keys
 		$customer_supported_field_keys = $this->get_supported_customer_property_field_keys();
+
+		// Address fields that must not be written to the session as empty strings
+		$preserve_non_empty_field_keys = array( 'shipping_country', 'billing_country', 'shipping_state', 'billing_state', 'shipping_postcode', 'billing_postcode' );
 
 		// Use the `WC_Customer` object for supported properties
 		foreach ( $customer_supported_field_keys as $field_key ) {
@@ -9632,6 +9727,12 @@ class FluidCheckout_Steps extends FluidCheckout {
 			if ( array_key_exists( $field_key, $posted_data ) ) {
 				// Keep a stored contact email when the posted value is empty or invalid
 				if ( 'billing_email' === $field_key && ( '' === $posted_data[ $field_key ] || ! is_email( $posted_data[ $field_key ] ) ) ) { continue; }
+
+				// Do not persist empty address strings in session; let get_value fall back to the customer object
+				if ( '' === $posted_data[ $field_key ] && in_array( $field_key, $preserve_non_empty_field_keys, true ) ) {
+					WC()->session->__unset( self::SESSION_PREFIX . $field_key );
+					continue;
+				}
 
 				// Set session value
 				$this->set_checkout_field_value_to_session( $field_key, $posted_data[ $field_key ] );
@@ -9799,12 +9900,12 @@ class FluidCheckout_Steps extends FluidCheckout {
 
 		// Maybe return field value from posted data
 		$posted_data = $this->get_parsed_posted_data();
-		$preserve_non_empty_field_keys = array( 'shipping_country', 'billing_country', 'shipping_state', 'billing_state', 'billing_email' );
+		$preserve_non_empty_field_keys = array( 'shipping_country', 'billing_country', 'shipping_state', 'billing_state', 'shipping_postcode', 'billing_postcode', 'billing_email' );
 
 		if ( defined( 'DOING_AJAX' ) && DOING_AJAX && array_key_exists( $input, $posted_data ) ) {
 			$field_posted_data_value = $posted_data[ $input ];
 
-			// Empty posted country/state/email should not hide the stored value during a refresh/race
+			// Empty posted country/state/postcode/email should not hide the stored value during a refresh/race
 			if ( '' !== $field_posted_data_value || ! in_array( $input, $preserve_non_empty_field_keys, true ) ) {
 				return $field_posted_data_value;
 			}
@@ -9813,9 +9914,9 @@ class FluidCheckout_Steps extends FluidCheckout {
 		// Maybe return field value from session
 		$field_session_value = $this->get_checkout_field_value_from_session( $input );
 		if ( null !== $field_session_value ) {
-			// Empty session values for country/state/email should not hide the customer value after refresh.
+			// Empty session values for country/state/postcode/email should not hide the customer value after refresh.
 			// A raced update can store these as '', which then wins over the selected values still
-			// saved on the customer object and makes the country/state appear to change or clear.
+			// saved on the customer object and makes tax destination or country/state appear to clear.
 			if ( '' === $field_session_value && in_array( $input, $preserve_non_empty_field_keys, true ) ) {
 				return null;
 			}

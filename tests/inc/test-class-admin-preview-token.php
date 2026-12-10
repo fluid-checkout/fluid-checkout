@@ -238,7 +238,10 @@ class FluidCheckout_Admin_Preview_Token_Test extends TestCase {
 		$result = $sut->update_customer_persisted_data( $posted_data );
 
 		$this->assertSame( $posted_data, $result );
+
+		// Preview must not persist checkout fields to the session
 		$this->assertSame( 'KeepMe', WC()->session->get( $session_key ) );
+		$this->assertNull( WC()->session->get( FluidCheckout_Steps::SESSION_PREFIX . 'billing_last_name' ) );
 	}
 
 	/**
