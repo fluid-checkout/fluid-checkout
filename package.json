@@ -6,7 +6,7 @@
   "scripts": {
     "preversion": "git pull",
     "version": "gulp clean-css clean-js && gulp update-ver-release && npm test && gulp translate && gulp build-prod && git add -A",
-    "postversion": "git push && git push --tags && gulp copy-plugin-files && gulp pack-plugin-zip",
+    "postversion": "git push && git push --tags && gulp build-plugin-zip",
     "start": "wp-scripts start --webpack-src-dir=blocks",
     "build": "wp-scripts build --webpack-src-dir=blocks",
     "install-wp-tests": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; bash bin/install-wp-tests.sh wp_tests_fluid_checkout root root'",
