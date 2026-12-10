@@ -405,6 +405,11 @@ class FluidCheckout_Admin_Preview extends FluidCheckout {
 			$classes[] = 'fc-admin-preview--hide-header-footer';
 		}
 
+		// Side cart settings and Design editor previews keep the drawer open for styling
+		if ( $this->is_side_cart_preview_page() ) {
+			$classes[] = 'fc-admin-preview--side-cart-canvas';
+		}
+
 		return $classes;
 	}
 
