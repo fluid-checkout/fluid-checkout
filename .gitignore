@@ -70,5 +70,9 @@ js
 css
 build
 
+# E2E plugin symlinks must not live under this repo (use wp-content/e2e-fc/ via e2e/docker/scripts/lib.sh)
+e2e/plugins-src/
+e2e/plugins-cache/
+
 # Generated replacements manifest (regenerate before every check; keep replacements.config.json committed)
 replacements.json

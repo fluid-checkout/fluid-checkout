@@ -20,9 +20,13 @@ export DOCKER_HOST
 export COPYFILE_DISABLE=1
 
 ROOT="$(pwd)"
-PLUGINS_SRC="${PLUGINS_SRC:-$ROOT/plugins-src}"
-PLUGINS_CACHE_DIR="${PLUGINS_CACHE_DIR:-$ROOT/plugins-cache}"
-export PLUGINS_SRC PLUGINS_CACHE_DIR
+repo_root="$(cd "$ROOT/../.." && pwd)"
+# Shared layout under wp-content/e2e-fc/ (outside this plugin repo). GitHub Actions overrides PLUGINS_SRC.
+wp_content_dir="$(cd "$repo_root/../.." && pwd)"
+E2E_WORKSPACE="${E2E_WORKSPACE:-$wp_content_dir/e2e-fc}"
+PLUGINS_SRC="${PLUGINS_SRC:-$E2E_WORKSPACE/plugins-src}"
+PLUGINS_CACHE_DIR="${PLUGINS_CACHE_DIR:-$E2E_WORKSPACE/plugins-cache}"
+export E2E_WORKSPACE PLUGINS_SRC PLUGINS_CACHE_DIR
 
 dc() {
 	local files=(-f compose.yaml)
