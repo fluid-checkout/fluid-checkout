@@ -96,3 +96,29 @@ Configuration lives in [`replacements.config.json`](replacements.config.json) (s
 - FC-original compat JS with no upstream file in the source plugin or theme
 - WooCommerce Checkout block replacement (`blocks/woocommerce/checkout/`)
 - SCSS style forks under `sass/compat/plugins/`
+
+
+
+## End-to-end tests
+
+Playwright checks that a shopper can add a product, check out, and reach the order received page. The files live under `e2e/` and are not part of the plugin zip.
+
+The site uses the Northveld seed, the Purple theme, and WooCommerce from `plugins-cache`. This suite does not install Fluid Checkout PRO.
+
+From this repository:
+
+```bash
+cd e2e/docker
+./scripts/init-env.sh
+./scripts/build-plugins.sh
+./scripts/up.sh
+./scripts/run-tests.sh
+```
+
+`build-plugins.sh` links this checkout when `plugins-src/fluid-checkout` is missing, then builds Lite. Run it before `scripts/up.sh`. `up.sh` downloads WooCommerce into `plugins-cache`, starts WordPress, activates Lite, and seeds the store. When Docker cannot see this filesystem, `up.sh` copies the built tree into the site volumes. After a later rebuild, run `scripts/sync-plugins.sh --no-cache`. Set `E2E_BIND_MOUNTS=1` on a host where bind mounts work. That skips the copy.
+
+GitHub Actions (`.github/workflows/e2e.yml`) runs the same stack nightly on `release/next-PATCH`, and on demand before a release (`workflow_dispatch` on the release branch). A pull request that changes `e2e/` or this workflow runs it against that pull request's head commit. It builds the ref under test. It does not check out PRO.
+
+When `fluid-checkout-standards` is a sibling, `scripts/plugins-cache.sh` uses its plugins-cache CLI. Without that checkout, the script downloads the pinned WooCommerce zip into the same `plugins-cache/{slug}/{version}` layout. A WooCommerce beta or release candidate comes from the public GitHub release. Do not commit `.env` or a token.
+
+`e2e/`, `tests/`, and `.github/` are excluded from the plugin zip.

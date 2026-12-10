@@ -1,0 +1,70 @@
+# Fluid Checkout e2e stack: WordPress + MariaDB.
+# NOTE: on this box the Docker daemon (tcp://127.0.0.1:2375) does not share the box filesystem,
+# so plugins live in the named volumes "plugins" and "plugins_cache" and are synced in with
+# scripts/sync-plugins.sh (tar stream, symlinks preserved).
+# On a normal host use the bind-mount override instead:  docker compose -f compose.yaml -f compose.bind.yaml up -d
+# (./plugins-src -> wp-content/plugins, ./plugins-cache -> wp-content/plugins-cache: siblings, so the relative
+# symlinks plugins/woocommerce -> ../plugins-cache/woocommerce/<version> resolve).
+name: fc-e2e
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  wordpress:
+    image: wordpress:${WP_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME}
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: &wpextra |
+        define( 'WP_ENVIRONMENT_TYPE', 'local' );
+        define( 'WP_MEMORY_LIMIT', '512M' );
+        define( 'WP_MAX_MEMORY_LIMIT', '512M' );
+        define( 'WP_DEBUG_LOG', true );
+        define( 'WP_DEBUG_DISPLAY', false );
+        define( 'FS_METHOD', 'direct' );
+    volumes:
+      - wp:/var/www/html
+      - plugins:/var/www/html/wp-content/plugins
+      - plugins_cache:/var/www/html/wp-content/plugins-cache
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: ["cli"]
+    user: "33:33"
+    depends_on: [wordpress]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME}
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: *wpextra
+    volumes:
+      - wp:/var/www/html
+      - plugins:/var/www/html/wp-content/plugins
+      - plugins_cache:/var/www/html/wp-content/plugins-cache
+volumes:
+  db:
+  wp:
+  plugins:
+  plugins_cache:

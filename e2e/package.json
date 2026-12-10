@@ -1,0 +1,12 @@
+{
+  "name": "fluid-checkout-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests for Fluid Checkout Lite. Not part of the plugin package.",
+  "scripts": {
+    "test": "playwright test",
+    "test:install": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.1"
+  }
+}
