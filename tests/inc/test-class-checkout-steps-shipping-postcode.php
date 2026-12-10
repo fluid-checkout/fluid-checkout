@@ -193,4 +193,77 @@ class FluidCheckout_Checkout_Steps_Shipping_Postcode_Test extends TestCase {
 		$this->assertSame( '28214', WC()->customer->get_shipping_postcode( 'edit' ) );
 		$this->assertSame( '28214', $sut->get_checkout_field_value_from_session( 'shipping_postcode' ) );
 	}
+
+	/**
+	 * Test: Missing shipping address keys are not added when the payload omits them.
+	 */
+	public function test_maybe_restore_skips_fields_missing_from_payload() {
+		$sut = $this->get_sut();
+		$this->boot_wc_cart_and_customer_if_needed();
+
+		WC()->customer->set_shipping_country( 'US' );
+		WC()->customer->set_shipping_state( 'IA' );
+		WC()->customer->set_shipping_postcode( '52310' );
+		WC()->customer->save();
+
+		$posted_data = $sut->maybe_restore_empty_address_fields( array(
+			'billing_first_name' => 'John',
+		) );
+
+		$this->assertSame( array( 'billing_first_name' => 'John' ), $posted_data );
+	}
+
+	/**
+	 * Test: Empty shipping postcode after a country change clears state and ZIP on the customer.
+	 */
+	public function test_update_customer_persisted_data_clears_state_and_postcode_on_country_change() {
+		$sut = $this->get_sut();
+		$this->boot_wc_cart_and_customer_if_needed();
+
+		if ( ! defined( 'DOING_AJAX' ) ) {
+			define( 'DOING_AJAX', true );
+		}
+
+		WC()->customer->set_shipping_country( 'US' );
+		WC()->customer->set_shipping_state( 'IA' );
+		WC()->customer->set_shipping_postcode( '52310' );
+		WC()->customer->save();
+
+		$_POST[ 's_country' ] = 'CA';
+		$_POST[ 's_state' ] = '';
+		$_POST[ 's_postcode' ] = '';
+
+		$sut->update_customer_persisted_data( array(
+			'shipping_country'  => 'CA',
+			'shipping_state'    => '',
+			'shipping_postcode' => '',
+		) );
+
+		$this->assertSame( 'CA', WC()->customer->get_shipping_country( 'edit' ) );
+		$this->assertSame( '', WC()->customer->get_shipping_state( 'edit' ) );
+		$this->assertSame( '', WC()->customer->get_shipping_postcode( 'edit' ) );
+	}
+
+	/**
+	 * Test: Optional same-country shipping postcode can be cleared without restoring the stored value.
+	 */
+	public function test_maybe_restore_skips_optional_shipping_postcode_clear() {
+		$sut = $this->get_sut();
+		$this->boot_wc_cart_and_customer_if_needed();
+
+		WC()->customer->set_shipping_country( 'HK' );
+		WC()->customer->set_shipping_postcode( '999077' );
+		WC()->customer->save();
+
+		$_POST[ 's_country' ] = 'HK';
+		$_POST[ 's_postcode' ] = '';
+
+		$posted_data = $sut->maybe_restore_empty_address_fields( array(
+			'shipping_country'  => 'HK',
+			'shipping_postcode' => '',
+		) );
+
+		$this->assertSame( '', $posted_data[ 'shipping_postcode' ] );
+		$this->assertSame( '', $_POST[ 's_postcode' ] );
+	}
 }

@@ -237,11 +237,7 @@ class FluidCheckout_Admin_Preview_Token_Test extends TestCase {
 
 		$result = $sut->update_customer_persisted_data( $posted_data );
 
-		// Posted keys stay; restore may add empty address fields from the customer/session
-		foreach ( $posted_data as $key => $value ) {
-			$this->assertArrayHasKey( $key, $result );
-			$this->assertSame( $value, $result[ $key ] );
-		}
+		$this->assertSame( $posted_data, $result );
 
 		// Preview must not persist checkout fields to the session
 		$this->assertSame( 'KeepMe', WC()->session->get( $session_key ) );
