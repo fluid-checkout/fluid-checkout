@@ -28,7 +28,10 @@
  * - pack-plugin-zip      Zip the export folder into an installable package.
  *                        Plain X.Y.Z versions also upload that zip to a draft
  *                        GitHub release for the npm tag. Any pre-release suffix
- *                        stays local.
+ *                        stays local. Fails when the bootstrap PHP file is missing.
+ * - build-plugin-zip     copy-plugin-files then pack-plugin-zip (use this instead of
+ *                        running both task names in one gulp command; Gulp 4 runs
+ *                        multiple CLI tasks in parallel)
  * - generate-pot         Generate the POT translation catalog
  * - translate-po         Fill empty PO msgstr via DeepL/Google Translate APIs
  * - update-translations  translate-po, then rebuild .mo and .l10n.php
@@ -1317,6 +1320,76 @@ function copyAllBundledSources( exportPluginRoot, done ) {
 	} );
 }
 
+/**
+ * Quote one argument for the shell without putting secrets on the command line.
+ *
+ * @param {string} value
+ * @return {string}
+ */
+function shellQuote( value ) {
+	return JSON.stringify( String( value ) );
+}
+
+/**
+ * Join argv into one shell command.
+ *
+ * @param {Array} args
+ * @return {string}
+ */
+function shellCommand( args ) {
+	return args.map( function( arg ) {
+		return shellQuote( arg );
+	} ).join( ' ' );
+}
+
+/**
+ * Absolute export folder for the current plugin (pluginZipPath + package name).
+ *
+ * @return {string|null}
+ */
+function getPluginZipExportFolder() {
+	_package = loadJsonFile.sync( 'package.json' );
+
+	if ( ! _gulpSettingsLocal.pluginZipPath ) {
+		return null;
+	}
+
+	return path.join( _gulpSettingsLocal.pluginZipPath, _package.name );
+}
+
+/**
+ * Relative path to the WordPress bootstrap PHP file inside the export folder.
+ *
+ * @return {string}
+ */
+function getPluginZipBootstrapRelativePath() {
+	_package = loadJsonFile.sync( 'package.json' );
+
+	return _package.main || _package.name + '.php';
+}
+
+/**
+ * Fail when the export folder would not install as a WordPress plugin.
+ *
+ * @param {string}   exportFolder Absolute path to the exported plugin folder
+ * @param {Function} done         Gulp callback
+ */
+function verifyPluginZipExportFolder( exportFolder, done ) {
+	var bootstrapRelative = getPluginZipBootstrapRelativePath();
+	var bootstrapPath = path.join( exportFolder, bootstrapRelative );
+
+	if ( ! fs.existsSync( bootstrapPath ) ) {
+		done( new Error(
+			'Plugin zip export is missing "' + bootstrapRelative + '". ' +
+			'WordPress would report "No valid plugins were found" for this archive. ' +
+			'Use gulp build-plugin-zip (serial copy then pack). Do not run copy-plugin-files and pack-plugin-zip as parallel gulp CLI tasks.'
+		) );
+		return;
+	}
+
+	done();
+}
+
 // Run:
 // gulp copy-plugin-files
 // Copy the plugin files which are commited to the project into the export folder.
@@ -1340,11 +1413,14 @@ gulp.task( 'copy-plugin-files', gulp.series( function( done ) {
 	// Rsync filters are configured in gulp-settings.json → pluginZipRsync
 	// Bundled target subdirs are excluded here and materialized after the main copy.
 	var rsyncArgs = getMainPluginZipRsyncArgs();
-	exec(
-		'rsync -av ' +
+	var pluginSourceDir = path.resolve( process.cwd(), '..', _package.name ) + path.sep;
+	var rsyncCommand = 'rsync -av ' +
 		( rsyncArgs ? rsyncArgs + ' ' : '' ) +
-		'../' + _package.name + '/ ' +
-		destinationFolder,
+		shellQuote( pluginSourceDir ) + ' ' +
+		shellQuote( destinationFolder + path.sep );
+
+	exec(
+		rsyncCommand,
 		_execOptions,
 		function ( err, stdout, stderr ) {
 			console.log( stdout );
@@ -1359,29 +1435,6 @@ gulp.task( 'copy-plugin-files', gulp.series( function( done ) {
 		}
 	);
 } ) );
-
-/**
- * Quote one argument for the shell without putting secrets on the command line.
- * gh reads GH_TOKEN or GITHUB_TOKEN from the environment, or the gh auth login keyring.
- *
- * @param {string} value
- * @return {string}
- */
-function shellQuote( value ) {
-	return JSON.stringify( String( value ) );
-}
-
-/**
- * Join argv into one shell command.
- *
- * @param {Array} args
- * @return {string}
- */
-function shellCommand( args ) {
-	return args.map( function( arg ) {
-		return shellQuote( arg );
-	} ).join( ' ' );
-}
 
 /**
  * Child env for gh. Disables prompts and debug output so a token cannot be printed.
@@ -1778,32 +1831,59 @@ function uploadOfficialStableReleaseAsset( zipFilePath, done ) {
 // gulp pack-plugin-zip
 // Pack the extracted plugin folder into a new installable zip file with the version number.
 // Plain X.Y.Z versions then upload that zip to a draft GitHub release. Pre-releases stay local.
-gulp.task( 'pack-plugin-zip', gulp.series( function( done ) {
-	// Load package.json
-	_package = loadJsonFile.sync( 'package.json' );
-
-	// Determine plugin file based on the package name and version
-	var destinationFile = _package.name + '-' + _package.version + '.zip';
-
-	// Maybe delete existing destination file
-	var destinationFileWithPath = _gulpSettingsLocal.pluginZipPath + '/' + destinationFile;
-	if ( fs.existsSync( destinationFileWithPath ) ) {
-		del.sync( destinationFileWithPath, { force: true } );
-	}
-
-	// Zip the plugin folder
-	exec( 'cd ' + _gulpSettingsLocal.pluginZipPath + ' && zip -r ' + destinationFile + ' ' + _package.name, _execOptions, function ( err, stdout, stderr ) {
-		console.log( stdout );
-		console.log( stderr );
-		if ( err ) {
-			// If an error occurred, make the Gulp task fail
-			done( err );
+gulp.task( 'pack-plugin-zip', gulp.series(
+	function verifyPluginZipExportBeforePack( done ) {
+		if ( ! _gulpSettingsLocal.pluginZipPath || ! fs.existsSync( _gulpSettingsLocal.pluginZipPath ) ) {
+			done( new Error( 'Plugin zip export path not defined or folder does not exist.' ) );
 			return;
 		}
 
-		uploadOfficialStableReleaseAsset( destinationFileWithPath, done );
-	} );
-} ) );
+		var exportFolder = getPluginZipExportFolder();
+
+		if ( ! exportFolder || ! fs.existsSync( exportFolder ) ) {
+			done( new Error(
+				'Plugin zip export folder does not exist. Run gulp copy-plugin-files first, or gulp build-plugin-zip.'
+			) );
+			return;
+		}
+
+		verifyPluginZipExportFolder( exportFolder, done );
+	},
+	function packPluginZipArchive( done ) {
+		// Load package.json
+		_package = loadJsonFile.sync( 'package.json' );
+
+		// Determine plugin file based on the package name and version
+		var destinationFile = _package.name + '-' + _package.version + '.zip';
+
+		// Maybe delete existing destination file
+		var destinationFileWithPath = path.join( _gulpSettingsLocal.pluginZipPath, destinationFile );
+		if ( fs.existsSync( destinationFileWithPath ) ) {
+			del.sync( destinationFileWithPath, { force: true } );
+		}
+
+		// Zip the plugin folder (quoted paths support spaces in pluginZipPath)
+		var zipCommand = shellCommand( [ 'cd', _gulpSettingsLocal.pluginZipPath ] ) + ' && ' +
+			shellCommand( [ 'zip', '-r', destinationFile, _package.name ] );
+
+		exec( zipCommand, _execOptions, function ( err, stdout, stderr ) {
+			console.log( stdout );
+			console.log( stderr );
+			if ( err ) {
+				// If an error occurred, make the Gulp task fail
+				done( err );
+				return;
+			}
+
+			uploadOfficialStableReleaseAsset( destinationFileWithPath, done );
+		} );
+	}
+) );
+
+// Run:
+// gulp build-plugin-zip
+// Export and zip in one serial task (safe for npm scripts and manual runs).
+gulp.task( 'build-plugin-zip', gulp.series( 'copy-plugin-files', 'pack-plugin-zip' ) );
 
 
 
