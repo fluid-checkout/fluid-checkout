@@ -51,3 +51,12 @@ body.has-fc-dark-mode .fc-progress-bar__step.is-complete {
 body.has-fc-dark-mode :is( .fc-wrapper, .fc-content, .fc-checkout-order-review, .fc-sidebar ) :is( .required, abbr.required, .fc-inline-error ) {
 	color: var( --fluidcheckout--color--error, #ff6b6b ) !important; // Needed to override theme required and error colors
 }
+
+// The login dialog is outside those sections. Theme label colors are 1.60:1 on Purple and 4.06:1 on Storefront.
+body.has-fc-dark-mode .fc-login-form label {
+	color: var( --fluidcheckout--color--text ) !important; // Needed to override theme label colors on the dark dialog
+}
+
+body.has-fc-dark-mode .fc-login-form :is( .required, abbr.required ) {
+	color: var( --fluidcheckout--color--error, #ff6b6b ) !important; // Needed to override theme required-mark colors on the dark dialog
+}
