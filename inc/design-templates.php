@@ -113,17 +113,34 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 * @param array $classes Classes for the body element.
 	 */
 	public function maybe_add_body_class( $classes ) {
-		// Bail if not on affected pages.
-		if (
-			! function_exists( 'is_checkout' )
-			|| (
-				( ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) // Checkout page
-				&& ! is_wc_endpoint_url( 'add-payment-method' ) // Add payment method page
-				&& ! is_wc_endpoint_url( 'edit-address' ) // Edit address page
-			)
-		) { return $classes; }
+		// Bail if not on a page that uses these design styles
+		if ( ! $this->is_design_styles_page() ) { return $classes; }
 
 		return $this->add_body_class( $classes );
+	}
+
+	/**
+	 * Check whether the current request should get checkout design styles.
+	 *
+	 * Includes the cart and order received pages so the dark scheme covers those sections.
+	 *
+	 * @return  bool
+	 *
+	 * @since   5.0.2
+	 */
+	public function is_design_styles_page() {
+		// Cart
+		if ( function_exists( 'is_cart' ) && is_cart() ) { return true; }
+
+		// Order received, add payment method, and edit address
+		if ( function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'add-payment-method' ) || is_wc_endpoint_url( 'edit-address' ) ) ) { return true; }
+
+		if ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) { return true; }
+
+		// Checkout, except the pay page
+		if ( function_exists( 'is_checkout' ) && is_checkout() && ( ! function_exists( 'is_checkout_pay_page' ) || ! is_checkout_pay_page() ) && ( ! function_exists( 'is_order_received_page' ) || ! is_order_received_page() ) ) { return true; }
+
+		return false;
 	}
 
 
@@ -367,15 +384,8 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 * Maybe output custom styles to the checkout page.
 	 */
 	public function maybe_output_custom_styles() {
-		// Bail if not on affected pages.
-		if (
-			! function_exists( 'is_checkout' )
-			|| (
-				( ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) // Checkout page
-				&& ! is_wc_endpoint_url( 'add-payment-method' ) // Add payment method page
-				&& ! is_wc_endpoint_url( 'edit-address' ) // Edit address page
-			)
-		) { return; }
+		// Bail if not on a page that uses these design styles
+		if ( ! $this->is_design_styles_page() ) { return; }
 
 		$this->output_custom_styles();
 	}
@@ -431,32 +441,13 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 			'--fluidcheckout--color--link'              => '#9ec1ff',
 
 			'--fluidcheckout--color--success'           => '#00cc66',
-			'--fluidcheckout--color--error'             => '#ec5b5b',
+			'--fluidcheckout--color--error'             => '#ff6b6b', // 5.3:1 on the dark error background #28282a, 7.6:1 on #000
 			'--fluidcheckout--color--alert'             => '#ff781f',
 			'--fluidcheckout--color--info'              => '#2184fd',
 
 			'--fluidcheckout--shadow-color--darker'     => 'rgba( 255, 255, 255, .30 )',
 			'--fluidcheckout--shadow-color--dark'       => 'rgba( 255, 255, 255, .15 )',
 		);
-	}
-
-	/**
-	 * Check whether a hex color is light.
-	 *
-	 * Non-hex values return false.
-	 *
-	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
-	 * @return  bool            True when the relative luminance is at least 0.6.
-	 *
-	 * @since   5.0.2
-	 */
-	public function is_light_color( $color ) {
-		$luminance = $this->get_relative_luminance( $color );
-
-		// Bail if the color is not a hex value
-		if ( null === $luminance ) { return false; }
-
-		return $luminance >= 0.6;
 	}
 
 	/**
@@ -511,27 +502,56 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	/**
 	 * Get a field text color that stays readable on a hex field background.
 	 *
-	 * Returns whichever of `#1e212b` and `#f2f2f2` has the higher contrast. Non-hex values return an empty string.
+	 * Uses `#1e212b` or `#f2f2f2` when one of them reaches 4.5:1. Otherwise uses `#000000` or `#ffffff`.
+	 * Non-hex values return an empty string.
 	 *
 	 * @param   string  $background_color  Field background.
-	 * @return  string                     `#1e212b`, `#f2f2f2`, or an empty string.
+	 * @return  string                     A hex color, or an empty string.
 	 *
 	 * @since   5.0.2
 	 */
 	public function get_field_text_color_for_background( $background_color ) {
-		$dark_text = '#1e212b';
-		$light_text = '#f2f2f2';
-
 		// Bail if the background is not a hex color we can measure
 		if ( empty( $this->get_hex_color_channels( $background_color ) ) ) { return ''; }
 
-		$dark_contrast = $this->get_color_contrast_ratio( $dark_text, $background_color );
-		$light_contrast = $this->get_color_contrast_ratio( $light_text, $background_color );
+		$preferred = $this->get_higher_contrast_color( array( '#1e212b', '#f2f2f2' ), $background_color );
 
-		// Prefer the darker text when the ratios match
-		if ( $dark_contrast >= $light_contrast ) { return $dark_text; }
+		// Keep the preferred pair when it already meets AA
+		if ( $preferred['ratio'] >= 4.5 ) { return $preferred['color']; }
 
-		return $light_text;
+		$fallback = $this->get_higher_contrast_color( array( '#000000', '#ffffff' ), $background_color );
+
+		return $fallback['color'];
+	}
+
+	/**
+	 * Pick the color with the higher contrast against a background.
+	 *
+	 * @param   array   $colors      Hex colors to compare.
+	 * @param   string  $background  Background hex color.
+	 * @return  array                `color` and `ratio` for the winner. The first color wins a tie.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_higher_contrast_color( $colors, $background ) {
+		$chosen = array(
+			'color' => $colors[0],
+			'ratio' => $this->get_color_contrast_ratio( $colors[0], $background ),
+		);
+
+		// Keep the first color when the next ratio is not higher
+		foreach ( $colors as $color ) {
+			$ratio = $this->get_color_contrast_ratio( $color, $background );
+
+			if ( $ratio > $chosen['ratio'] ) {
+				$chosen = array(
+					'color' => $color,
+					'ratio' => $ratio,
+				);
+			}
+		}
+
+		return $chosen;
 	}
 
 	/**

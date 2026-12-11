@@ -1807,7 +1807,7 @@ jQuery( function ( $ ) {
 								wc_checkout_form.show_inline_errors( $msgs );
 							} else {
 								wc_checkout_form.submit_error(
-									'<div class="woocommerce-error">' +
+									'<div class="woocommerce-error" tabindex="-1">' +
 										wc_checkout_params.i18n_checkout_error +
 										'</div>'
 								);
@@ -1848,7 +1848,7 @@ jQuery( function ( $ ) {
 						}
 
 						wc_checkout_form.submit_error(
-							'<div class="woocommerce-error">' +
+							'<div class="woocommerce-error" tabindex="-1">' +
 								errorMessage +
 								'</div>'
 						);
@@ -1882,11 +1882,21 @@ jQuery( function ( $ ) {
 				.trigger( 'validate' )
 				.trigger( 'blur' );
 			wc_checkout_form.scroll_to_notices();
-			wc_checkout_form.$checkout_form
-				.find(
-					'.woocommerce-error[tabindex="-1"], .wc-block-components-notice-banner.is-error[tabindex="-1"]'
-				)
-				.trigger( 'focus' );
+
+			// CHANGE: Focus the error notice. A generic notice has no tabindex, so focus would fall to the body.
+			var $errorNotice = wc_checkout_form.$checkout_form.find(
+				'.woocommerce-error, .wc-block-components-notice-banner.is-error'
+			).first();
+
+			if ( $errorNotice.length ) {
+				$errorNotice.attr( 'tabindex', '-1' );
+				$errorNotice.trigger( 'focus' );
+			}
+			// Otherwise return to the place order button
+			else {
+				$( _settings.checkoutPlaceOrderSelector ).trigger( 'focus' );
+			}
+
 			$( document.body ).trigger( 'checkout_error', [ error_message ] );
 		},
 		wrapMessagesInsideLink: function ( $msgs ) {

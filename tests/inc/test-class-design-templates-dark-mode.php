@@ -65,21 +65,23 @@ class FluidCheckout_DesignTemplatesDarkMode_Test extends TestCase {
 	}
 
 	/**
-	 * Test: light hex colors are detected, and other values are not treated as light.
+	 * Test: field text reaches 4.5:1, using black or white when the preferred pair cannot.
 	 */
-	public function test_is_light_color() {
+	public function test_field_text_color_meets_contrast() {
 		$sut = FluidCheckout_DesignTemplates::instance();
 
-		$this->assertTrue( $sut->is_light_color( '#ffffff' ) );
-		$this->assertTrue( $sut->is_light_color( '#fafafa' ) );
-		$this->assertTrue( $sut->is_light_color( '#fff' ) );
-		$this->assertFalse( $sut->is_light_color( '#1e212b' ) );
-		$this->assertFalse( $sut->is_light_color( '#000' ) );
-		$this->assertFalse( $sut->is_light_color( 'var(--the7-input-bg-color)' ) );
 		$this->assertSame( '#1e212b', $sut->get_field_text_color_for_background( '#fafafa' ) );
 		$this->assertSame( '#1e212b', $sut->get_field_text_color_for_background( '#bbbbbb' ) );
 		$this->assertSame( '#1e212b', $sut->get_field_text_color_for_background( '#999999' ) );
+		$this->assertSame( '#000000', $sut->get_field_text_color_for_background( '#777777' ) );
+		$this->assertSame( '#000000', $sut->get_field_text_color_for_background( '#808080' ) );
 		$this->assertSame( '#f2f2f2', $sut->get_field_text_color_for_background( '#111111' ) );
 		$this->assertSame( '', $sut->get_field_text_color_for_background( 'var(--color-content-bg-alt)' ) );
+
+		foreach ( array( '#fafafa', '#bbbbbb', '#999999', '#777777', '#808080', '#111111' ) as $background ) {
+			$text = $sut->get_field_text_color_for_background( $background );
+
+			$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $text, $background ), $background );
+		}
 	}
 }
