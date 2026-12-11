@@ -70,4 +70,63 @@ class FluidCheckout_Settings_Default_Option_Values_Test extends TestCase {
 		$this->assertSame( 'boxed', $defaults[ 'fc_design_template' ] );
 		$this->assertSame( 'Point:Points', $defaults[ 'wc_points_rewards_points_label' ] );
 	}
+
+	/**
+	 * Test: a nested settings read during the defaults build does not cache an empty effective map.
+	 */
+	public function test_nested_settings_get_option_does_not_cache_empty_effective_map() {
+		$settings = FluidCheckout_Settings::instance();
+		$settings->maybe_register_pre_option_filters();
+
+		$entered         = false;
+		$saw_empty_guard = false;
+
+		// A nested Fluid Checkout read, which reaches the re-entrancy guard while defaults are still being built.
+		$filter = function ( $translation, $text, $domain ) use ( &$entered, &$saw_empty_guard, $settings ) {
+			if ( 'woocommerce-points-and-rewards' !== $domain || $entered ) {
+				return $translation;
+			}
+
+			$entered = true;
+
+			// The guard returns an empty map. Caching that map would drop unsaved defaults.
+			$during_build    = $settings->get_default_option_values();
+			$saw_empty_guard = ( array() === $during_build );
+
+			$settings->get_option( 'wc_points_rewards_points_label' );
+
+			return $translation;
+		};
+
+		add_filter( 'gettext', $filter, 10, 3 );
+
+		// Drop the defaults cache and any memoized effective map from earlier in this request.
+		wp_cache_flush();
+		$settings->clear_request_cache();
+		wp_cache_delete( 'default_option_values', FluidCheckout_Settings::CACHE_GROUP );
+
+		try {
+			$settings->get_default_option_values();
+		}
+		finally {
+			remove_filter( 'gettext', $filter, 10 );
+		}
+
+		$this->assertTrue( $entered );
+		$this->assertTrue( $saw_empty_guard );
+
+		// Read the stored map, not a request memo left by the nested call.
+		$settings->clear_request_cache();
+		$effective = $settings->get_stored_effective_values();
+		$defaults  = $settings->get_default_option_values();
+
+		$this->assertIsArray( $effective );
+		$this->assertArrayHasKey( 'wc_points_rewards_points_label', $effective );
+		$this->assertSame( 'Point:Points', $effective[ 'wc_points_rewards_points_label' ] );
+
+		// Iterate code defaults. Each key must still be present after the nested read.
+		foreach ( $defaults as $key => $default_value ) {
+			$this->assertArrayHasKey( $key, $effective );
+		}
+	}
 }

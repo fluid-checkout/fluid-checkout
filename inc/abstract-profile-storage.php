@@ -426,11 +426,26 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 			}
 		}
 
+		// Skip the memo and the object cache while defaults are still being built.
+		// A nested read would store an empty map, and unsaved keys would lose their defaults.
+		if ( $this->is_building_default_values() ) {
+			return $effective;
+		}
+
 		// Cache effective map for later requests and this request
 		wp_cache_set( $cache_key, $effective, $this->get_cache_group() );
 		$this->request_stored_effective_values[ $cache_key ] = $effective;
 
 		return $effective;
+	}
+
+	/**
+	 * Whether default values are currently being built.
+	 *
+	 * Settings overrides this so a nested read does not cache an effective map built from an empty defaults list.
+	 */
+	protected function is_building_default_values() {
+		return false;
 	}
 
 	/**

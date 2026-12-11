@@ -143,274 +143,279 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		$previous_bypass = $this->bypass_pre_option;
 		$this->bypass_pre_option = true;
 
-		$defaults = array(
-			// =============================== GENERAL ===============================
-			'fc_debug_mode'                                                 => 'no',
-			'fc_load_unminified_assets'                                     => 'no',
-			'fc_use_enhanced_select_components'                             => 'no',
-			'fc_telemetry_enabled'                                          => 'no',
-			'fc_telemetry_data_groups'                                      => array( 'basic_environment', 'plugin_settings' ),
-			'fc_fix_zoom_in_form_fields_mobile_devices'                     => 'yes',
+		// Restore both flags if a translation, a gettext filter, or a defaults callback throws.
+		try {
+			$defaults = array(
+				// =============================== GENERAL ===============================
+				'fc_debug_mode'                                                 => 'no',
+				'fc_load_unminified_assets'                                     => 'no',
+				'fc_use_enhanced_select_components'                             => 'no',
+				'fc_telemetry_enabled'                                          => 'no',
+				'fc_telemetry_data_groups'                                      => array( 'basic_environment', 'plugin_settings' ),
+				'fc_fix_zoom_in_form_fields_mobile_devices'                     => 'yes',
 
-			// =============================== DESIGN ===============================
-			'fc_design_template'                                            => 'boxed',
-			'fc_enable_dark_mode_styles'                                    => 'no',
-			'fc_pro_color_scheme'                                           => 'theme',
-			'fc_checkout_logo_image'                                        => '',
-			'fc_checkout_header_background_color'                           => null,
-			'fc_checkout_page_background_color'                             => null,
-			'fc_checkout_footer_background_color'                           => null,
-			'fc_checkout_order_review_highlight_color'                      => null,
-			'fc_checkout_secondary_column_background_color'                 => null,
+				// =============================== DESIGN ===============================
+				'fc_design_template'                                            => 'boxed',
+				'fc_enable_dark_mode_styles'                                    => 'no',
+				'fc_pro_color_scheme'                                           => 'theme',
+				'fc_checkout_logo_image'                                        => '',
+				'fc_checkout_header_background_color'                           => null,
+				'fc_checkout_page_background_color'                             => null,
+				'fc_checkout_footer_background_color'                           => null,
+				'fc_checkout_order_review_highlight_color'                      => null,
+				'fc_checkout_secondary_column_background_color'                 => null,
 
-			// =============================== CHECKOUT LAYOUT & STEPS ===============================
-			'fc_checkout_layout'                                            => 'multi-step',
-			'fc_checkout_column_layout'                                     => 'two_columns',
-			'fc_checkout_progress_bar_style'                                => 'bars',
-			'fc_enable_checkout_progress_bar'                               => 'yes',
-			'fc_enable_checkout_sticky_progress_bar'                        => 'yes',
-			'fc_enable_checkout_sticky_order_summary'                       => 'yes',
-			'fc_checkout_place_order_position'                              => 'below_payment_section',
-			'fc_show_order_totals_row_highlighted'                          => 'no',
-			'fc_enable_checkout_widget_areas'                               => 'yes',
-			'fc_enable_checkout_widget_area_sidebar_last_step'              => 'no',
+				// =============================== CHECKOUT LAYOUT & STEPS ===============================
+				'fc_checkout_layout'                                            => 'multi-step',
+				'fc_checkout_column_layout'                                     => 'two_columns',
+				'fc_checkout_progress_bar_style'                                => 'bars',
+				'fc_enable_checkout_progress_bar'                               => 'yes',
+				'fc_enable_checkout_sticky_progress_bar'                        => 'yes',
+				'fc_enable_checkout_sticky_order_summary'                       => 'yes',
+				'fc_checkout_place_order_position'                              => 'below_payment_section',
+				'fc_show_order_totals_row_highlighted'                          => 'no',
+				'fc_enable_checkout_widget_areas'                               => 'yes',
+				'fc_enable_checkout_widget_area_sidebar_last_step'              => 'no',
 
-			// =============================== CHECKOUT VISIBILITY & DISPLAY ===============================
-			'fc_hide_site_header_footer_at_checkout'                        => 'yes',
-			'fc_show_shipping_section_highlighted'                          => 'no',
-			'fc_show_billing_section_highlighted'                           => 'no',
+				// =============================== CHECKOUT VISIBILITY & DISPLAY ===============================
+				'fc_hide_site_header_footer_at_checkout'                        => 'yes',
+				'fc_show_shipping_section_highlighted'                          => 'no',
+				'fc_show_billing_section_highlighted'                           => 'no',
 
-			// =============================== EXPRESS CHECKOUT ===============================
-			'fc_enable_checkout_express_checkout'                           => 'no',
-			'fc_enable_checkout_express_checkout_inline_buttons'            => 'no',
-			'fc_enable_checkout_express_checkout_ignore_required_fields'    => 'yes',
+				// =============================== EXPRESS CHECKOUT ===============================
+				'fc_enable_checkout_express_checkout'                           => 'no',
+				'fc_enable_checkout_express_checkout_inline_buttons'            => 'no',
+				'fc_enable_checkout_express_checkout_ignore_required_fields'    => 'yes',
 
-			// =============================== LOCAL PICKUP ===============================
-			'fc_enable_checkout_local_pickup'                               => 'no',
-			'fc_local_pickup_default_delivery_type'                         => 'ship',
-			'fc_local_pickup_use_woocommerce_pickup_label'                  => 'no',
-			'fc_local_pickup_shipping_zone_fields'                          => array(),
-			'fc_local_pickup_save_shipping_address'                         => 'no',
+				// =============================== LOCAL PICKUP ===============================
+				'fc_enable_checkout_local_pickup'                               => 'no',
+				'fc_local_pickup_default_delivery_type'                         => 'ship',
+				'fc_local_pickup_use_woocommerce_pickup_label'                  => 'no',
+				'fc_local_pickup_shipping_zone_fields'                          => array(),
+				'fc_local_pickup_save_shipping_address'                         => 'no',
 
-			// =============================== CHECKOUT HIDE OPTIONAL FIELDS ===============================
-			'fc_enable_checkout_hide_optional_fields'                       => 'yes',
-			'fc_hide_optional_fields_skip_address_2'                        => 'no',
+				// =============================== CHECKOUT HIDE OPTIONAL FIELDS ===============================
+				'fc_enable_checkout_hide_optional_fields'                       => 'yes',
+				'fc_hide_optional_fields_skip_address_2'                        => 'no',
 
-			// =============================== FORM FIELDS ===============================
-			'fc_shipping_methods_substep_position'                          => 'before_shipping_address',
-			'fc_pro_checkout_billing_address_position'                      => 'step_after_shipping',
-			'fc_default_to_billing_same_as_shipping'                        => 'yes',
-			'fc_shipping_company_field_visibility'                          => 'optional',
-			'woocommerce_checkout_company_field'                            => 'optional',
-			'fc_shipping_phone_field_visibility'                            => 'hidden',
-			'fc_shipping_phone_field_position'                              => 'shipping_address',
-			'fc_billing_phone_field_position'                               => 'billing_address',
-			'woocommerce_checkout_phone_field'                              => 'required',
-			'fc_pro_enable_international_phone_fields'                      => 'no',
-			'fc_pro_enable_international_phone_validation'                  => 'no',
-			'fc_pro_enable_international_phone_validation_precise'          => 'no',
-			'fc_pro_enable_international_phone_validation_precise_types'    => array( 'MOBILE', 'FIXED_LINE' ),
-			'fc_pro_enable_international_phone_country_code'                => 'yes',
-			'fc_pro_enable_international_phone_country_list_filter'         => 'yes',
-			'fc_pro_international_phone_fields_placeholder'                 => 'OFF',
-			'woocommerce_enable_order_comments'                             => 'yes',
+				// =============================== FORM FIELDS ===============================
+				'fc_shipping_methods_substep_position'                          => 'before_shipping_address',
+				'fc_pro_checkout_billing_address_position'                      => 'step_after_shipping',
+				'fc_default_to_billing_same_as_shipping'                        => 'yes',
+				'fc_shipping_company_field_visibility'                          => 'optional',
+				'woocommerce_checkout_company_field'                            => 'optional',
+				'fc_shipping_phone_field_visibility'                            => 'hidden',
+				'fc_shipping_phone_field_position'                              => 'shipping_address',
+				'fc_billing_phone_field_position'                               => 'billing_address',
+				'woocommerce_checkout_phone_field'                              => 'required',
+				'fc_pro_enable_international_phone_fields'                      => 'no',
+				'fc_pro_enable_international_phone_validation'                  => 'no',
+				'fc_pro_enable_international_phone_validation_precise'          => 'no',
+				'fc_pro_enable_international_phone_validation_precise_types'    => array( 'MOBILE', 'FIXED_LINE' ),
+				'fc_pro_enable_international_phone_country_code'                => 'yes',
+				'fc_pro_enable_international_phone_country_list_filter'         => 'yes',
+				'fc_pro_international_phone_fields_placeholder'                 => 'OFF',
+				'woocommerce_enable_order_comments'                             => 'yes',
 
-			// =============================== GIFT OPTIONS ===============================
-			'fc_enable_checkout_gift_options'                               => 'no',
-			'fc_default_gift_options_expanded'                              => 'no',
-			'fc_display_gift_message_in_order_details'                      => 'no',
+				// =============================== GIFT OPTIONS ===============================
+				'fc_enable_checkout_gift_options'                               => 'no',
+				'fc_default_gift_options_expanded'                              => 'no',
+				'fc_display_gift_message_in_order_details'                      => 'no',
 
-			// =============================== COUPONS ===============================
-			'fc_display_coupon_code_section_title'                          => 'no',
-			'fc_pro_checkout_coupon_codes_position'                         => 'substep_before_payment',
-			'fc_pro_checkout_coupon_code_message_button_style'              => 'add_link_button',
+				// =============================== COUPONS ===============================
+				'fc_display_coupon_code_section_title'                          => 'no',
+				'fc_pro_checkout_coupon_codes_position'                         => 'substep_before_payment',
+				'fc_pro_checkout_coupon_code_message_button_style'              => 'add_link_button',
 
-			// =============================== ORDER SUMMARY ===============================
-			'fc_pro_checkout_edit_cart_replace_edit_cart_link'              => 'edit_cart_link',
-			'fc_pro_checkout_order_summary_position_mobile'                 => 'site_header',
-			'fc_pro_checkout_order_summary_collapsible_initial_state'       => 'collapsed',
-			'fc_pro_enable_checkout_edit_cart'                              => 'no',
-			'fc_pro_cart_items_error_messages_hide_at_checkout'             => 'yes',
+				// =============================== ORDER SUMMARY ===============================
+				'fc_pro_checkout_edit_cart_replace_edit_cart_link'              => 'edit_cart_link',
+				'fc_pro_checkout_order_summary_position_mobile'                 => 'site_header',
+				'fc_pro_checkout_order_summary_collapsible_initial_state'       => 'collapsed',
+				'fc_pro_enable_checkout_edit_cart'                              => 'no',
+				'fc_pro_cart_items_error_messages_hide_at_checkout'             => 'yes',
 
-			// =============================== VAT ASSISTANT ===============================
-			'fc_vat_number_field_visibility'                                => 'no',
-			'fc_vat_number_field_label'                                     => '',
-			'fc_vat_number_shop'                                            => '',
-			'fc_vat_number_eu_vat_validation'                               => 'no',
-			'fc_vat_number_eu_vat_reverse_charge'                           => 'yes',
-			'fc_vat_number_eu_vat_reverse_charge_same_country'              => 'no',
-			'fc_vat_number_autocomplete_billing_company_name'               => 'no',
-			'fc_vat_number_autocomplete_billing_company_name_editing'       => 'no',
-			'fc_vat_number_eu_vat_reverse_charge_countries_skip_list'       => array(),
-			'fc_vat_number_eu_vat_reverse_charge_label'                     => '',
-			'fc_vat_number_eu_vat_reverse_charge_label_invoice'             => '',
-			'fc_vat_number_eu_vat_digital_goods_tax_classes'                => array(),
-			'fc_vat_number_eu_vat_country_confirmation'                     => 'yes',
-			'fc_vat_number_per_account_limit'                               => 'one_per_account',
+				// =============================== VAT ASSISTANT ===============================
+				'fc_vat_number_field_visibility'                                => 'no',
+				'fc_vat_number_field_label'                                     => '',
+				'fc_vat_number_shop'                                            => '',
+				'fc_vat_number_eu_vat_validation'                               => 'no',
+				'fc_vat_number_eu_vat_reverse_charge'                           => 'yes',
+				'fc_vat_number_eu_vat_reverse_charge_same_country'              => 'no',
+				'fc_vat_number_autocomplete_billing_company_name'               => 'no',
+				'fc_vat_number_autocomplete_billing_company_name_editing'       => 'no',
+				'fc_vat_number_eu_vat_reverse_charge_countries_skip_list'       => array(),
+				'fc_vat_number_eu_vat_reverse_charge_label'                     => '',
+				'fc_vat_number_eu_vat_reverse_charge_label_invoice'             => '',
+				'fc_vat_number_eu_vat_digital_goods_tax_classes'                => array(),
+				'fc_vat_number_eu_vat_country_confirmation'                     => 'yes',
+				'fc_vat_number_per_account_limit'                               => 'one_per_account',
 
-			// =============================== ADDRESS BOOK ===============================
-			'fc_pro_enable_address_book'                                    => 'no',
-			'fc_pro_enable_address_book_address_label'                      => 'yes',
-			'fc_pro_address_book_display_layout'                            => 'cards',
-			'fc_pro_address_book_saved_addresses_search_min_count'          => 5,
+				// =============================== ADDRESS BOOK ===============================
+				'fc_pro_enable_address_book'                                    => 'no',
+				'fc_pro_enable_address_book_address_label'                      => 'yes',
+				'fc_pro_address_book_display_layout'                            => 'cards',
+				'fc_pro_address_book_saved_addresses_search_min_count'          => 5,
 
-			// =============================== CART PAGE ===============================
-			'fc_pro_enable_cart_page'                                       => 'yes',
-			'fc_pro_enable_cart_sticky_order_summary'                       => 'yes',
-			'fc_pro_hide_site_header_footer_at_cart'                        => 'no',
-			'fc_pro_enable_cart_cross_sells'                                => 'yes',
-			'fc_pro_cart_section_position_shipping'                         => 'inside_order_summary',
-			'fc_pro_cart_section_position_coupon_code'                      => 'inside_cart_items',
-			'fc_pro_cart_section_position_cross_sells'                      => 'after_cart_items',
-			'fc_pro_cart_cross_sells_display_items_limit'                   => 2,
-			'fc_pro_enable_cart_widget_areas'                               => 'yes',
+				// =============================== CART PAGE ===============================
+				'fc_pro_enable_cart_page'                                       => 'yes',
+				'fc_pro_enable_cart_sticky_order_summary'                       => 'yes',
+				'fc_pro_hide_site_header_footer_at_cart'                        => 'no',
+				'fc_pro_enable_cart_cross_sells'                                => 'yes',
+				'fc_pro_cart_section_position_shipping'                         => 'inside_order_summary',
+				'fc_pro_cart_section_position_coupon_code'                      => 'inside_cart_items',
+				'fc_pro_cart_section_position_cross_sells'                      => 'after_cart_items',
+				'fc_pro_cart_cross_sells_display_items_limit'                   => 2,
+				'fc_pro_enable_cart_widget_areas'                               => 'yes',
 
-			// =============================== ORDER RECEIVED (THANK YOU) ===============================
-			'fc_pro_enable_order_received'                                  => 'yes',
-			'fc_pro_enable_order_details_email_customizations'              => 'yes',
-			'fc_pro_enable_order_page_block_based_template'                 => 'no',
-			'fc_pro_enable_order_details_wide_layout'                       => 'no',
-			'fc_pro_order_details_order_actions_position'                   => 'inside_order_overview',
-			'fc_pro_enable_order_details_order_status_progress_bar'         => 'yes',
-			'fc_pro_order_details_order_summary_position'                   => 'inside_order_items',
-			'fc_pro_order_details_order_downloads_position'                 => 'inside_order_items',
-			'fc_pro_order_details_gift_message_position'                    => 'before_order_items',
-			'fc_pro_order_details_order_notes_position'                     => 'inside_order_items',
-			'fc_pro_enable_order_received_widget_areas'                     => 'no',
+				// =============================== ORDER RECEIVED (THANK YOU) ===============================
+				'fc_pro_enable_order_received'                                  => 'yes',
+				'fc_pro_enable_order_details_email_customizations'              => 'yes',
+				'fc_pro_enable_order_page_block_based_template'                 => 'no',
+				'fc_pro_enable_order_details_wide_layout'                       => 'no',
+				'fc_pro_order_details_order_actions_position'                   => 'inside_order_overview',
+				'fc_pro_enable_order_details_order_status_progress_bar'         => 'yes',
+				'fc_pro_order_details_order_summary_position'                   => 'inside_order_items',
+				'fc_pro_order_details_order_downloads_position'                 => 'inside_order_items',
+				'fc_pro_order_details_gift_message_position'                    => 'before_order_items',
+				'fc_pro_order_details_order_notes_position'                     => 'inside_order_items',
+				'fc_pro_enable_order_received_widget_areas'                     => 'no',
 
-			// =============================== ORDER PAY ===============================
-			'fc_pro_enable_order_pay'                                       => 'yes',
-			'fc_pro_enable_order_pay_widget_areas'                          => 'yes',
+				// =============================== ORDER PAY ===============================
+				'fc_pro_enable_order_pay'                                       => 'yes',
+				'fc_pro_enable_order_pay_widget_areas'                          => 'yes',
 
-			// =============================== ACCOUNT ===============================
-			'fc_pro_enable_account_matching'                                => 'no',
-			'fc_pro_account_matching_display_account_exists_message'        => 'yes',
-			// Delayed account creation enabled/disable feature tied to WooCommerce setting `woocommerce_enable_delayed_account_creation`.
-			'fc_pro_delayed_account_creation_section_position'              => 'after_order_overview',
-			'fc_pro_delayed_account_creation_benefits'                      => '',
+				// =============================== ACCOUNT ===============================
+				'fc_pro_enable_account_matching'                                => 'no',
+				'fc_pro_account_matching_display_account_exists_message'        => 'yes',
+				// Delayed account creation enabled/disable feature tied to WooCommerce setting `woocommerce_enable_delayed_account_creation`.
+				'fc_pro_delayed_account_creation_section_position'              => 'after_order_overview',
+				'fc_pro_delayed_account_creation_benefits'                      => '',
 
-			// =============================== WOOCOMMERCE SETTINGS (FOR OVERRIDES) ===============================
-			'woocommerce_enable_guest_checkout'                             => 'yes',
-			'woocommerce_enable_delayed_account_creation'                   => 'no',
-			'woocommerce_enable_signup_and_login_from_checkout'             => 'no',
-			'woocommerce_enable_myaccount_registration'                     => 'no',
-			'woocommerce_registration_generate_username'                    => 'yes',
-			'woocommerce_registration_generate_password'                    => 'yes',
-			'woocommerce_enable_shipping_calc'                              => 'yes',
-			'woocommerce_shipping_cost_requires_address'                    => 'no',
-			'woocommerce_enable_checkout_login_reminder'                    => 'no',
+				// =============================== WOOCOMMERCE SETTINGS (FOR OVERRIDES) ===============================
+				'woocommerce_enable_guest_checkout'                             => 'yes',
+				'woocommerce_enable_delayed_account_creation'                   => 'no',
+				'woocommerce_enable_signup_and_login_from_checkout'             => 'no',
+				'woocommerce_enable_myaccount_registration'                     => 'no',
+				'woocommerce_registration_generate_username'                    => 'yes',
+				'woocommerce_registration_generate_password'                    => 'yes',
+				'woocommerce_enable_shipping_calc'                              => 'yes',
+				'woocommerce_shipping_cost_requires_address'                    => 'no',
+				'woocommerce_enable_checkout_login_reminder'                    => 'no',
 
-			// =============================== GOOGLE ADDRESS AUTOCOMPLETE ===============================
-			'fc_gaa_enabled'                                                => 'no',
-			// `fc_gaa_google_places_api_key` and `fc_gaa_google_places_api_key_validated_hash` are site-wide wp_options (not profile-managed).
-			'fc_gaa_google_places_api_version'                              => 'current',
-			'fc_gaa_google_places_api_language'                             => '',
-			'fc_gaa_search_results_types'                                   => 'address', // Legacy API
-			'fc_gaa_search_results_types_address'                           => array(), // New API
-			'fc_gaa_company_autocomplete_value_enabled'                     => 'no',
-			'fc_gaa_company_autocomplete_input_enabled'                     => 'no',
-			'fc_gaa_search_results_types_company'                           => array( 'establishment' ), // New API
-			'fc_gaa_show_powered_by_google'                                 => 'yes',
-			'fc_gaa_enabled_brasil_api'                                     => 'no',
-			'fc_gaa_brasil_api_version'                                     => 'v1',
-			'fc_gaa_google_maps_dont_remove_duplicate_scripts'              => 'no',
+				// =============================== GOOGLE ADDRESS AUTOCOMPLETE ===============================
+				'fc_gaa_enabled'                                                => 'no',
+				// `fc_gaa_google_places_api_key` and `fc_gaa_google_places_api_key_validated_hash` are site-wide wp_options (not profile-managed).
+				'fc_gaa_google_places_api_version'                              => 'current',
+				'fc_gaa_google_places_api_language'                             => '',
+				'fc_gaa_search_results_types'                                   => 'address', // Legacy API
+				'fc_gaa_search_results_types_address'                           => array(), // New API
+				'fc_gaa_company_autocomplete_value_enabled'                     => 'no',
+				'fc_gaa_company_autocomplete_input_enabled'                     => 'no',
+				'fc_gaa_search_results_types_company'                           => array( 'establishment' ), // New API
+				'fc_gaa_show_powered_by_google'                                 => 'yes',
+				'fc_gaa_enabled_brasil_api'                                     => 'no',
+				'fc_gaa_brasil_api_version'                                     => 'v1',
+				'fc_gaa_google_maps_dont_remove_duplicate_scripts'              => 'no',
 
-			// =============================== PACKING SLIPS ===============================
-			'fc_enable_packing_slips_options'                               => 'no',
-			'fc_packing_slips_message_box_body_text'                        => '',
+				// =============================== PACKING SLIPS ===============================
+				'fc_enable_packing_slips_options'                               => 'no',
+				'fc_packing_slips_message_box_body_text'                        => '',
 
-			// =============================== PLUGIN INTEGRATIONS (GROUPED) ===============================
-			// Woo Sendinblue
-			'fc_compat_plugin_woocommerce_sendinblue_newsletter_subscription_move_checkbox_contact_step' => 'yes',
-			// Bluehost
-			'fc_integration_bluehost_plugin_custom_fields'                  => 'no',
-			// Captcha Pro
-			'fc_integration_captcha_pro_captcha_position'                   => 'before_place_order_section',
-			// Mailchimp
-			'fc_integration_mailchimp_force_subscribe_checkbox_position'    => 'yes',
-			// Stripe
-			'fc_integration_woocommerce_gateway_stripe_apply_styles'        => 'yes',
-			// Woo Smart Coupons
-			'fc_integration_woocommerce_smart_coupons_position_checkout'    => 'before_progress_bar',
-			'fc_pro_integration_woocommerce_smart_coupons_position_cart'    => 'before_cart_items',
-			// Woo Points and Rewards
-			'wc_points_rewards_points_label'                                => sprintf( '%s:%s', __( 'Point', 'woocommerce-points-and-rewards' ), __( 'Points', 'woocommerce-points-and-rewards' ) ), // Intentionally use text domain from the plugin Points and Rewards as this is the default value set in that plugin.
-			'wc_points_rewards_cart_min_discount'                           => '',
-			'wc_points_rewards_partial_redemption_enabled'                  => 'no',
-			'fc_pro_integration_woocommerce_points_and_rewards_redeem_message_position' => 'coupon_code_section',
-			'fc_pro_integration_woocommerce_points_and_rewards_display_what_points_page' => null,
-			// Iconic Delivery Slots
-			'fc_pro_integration_iconic_delivery_slots_ignore_priority'      => 'yes',
-			// Woo Order Delivery
-			'fc_pro_integration_woocommerce_order_delivery_show_calendar_inline' => 'no',
-			'fc_pro_integration_woocommerce_order_delivery_hide_optional_fields' => 'yes',
-			'fc_pro_integration_woocommerce_order_delivery_show_estimated_time_notice' => 'yes',
-			'fc_pro_integration_woocommerce_order_delivery_estimated_time_notice_text' => '',
-			'fc_pro_integration_woocommerce_germanized_dhl_preferred_delivery_position' => 'after_shipping',
-			// Woo Subscriptions
-			'fc_pro_woocommerce_subscriptions_order_details_order_subscriptions_position' => 'inside_order_items',
-			// License Manager
-			'fc_pro_license_manager_for_woocommerce_order_details_order_licenses_position' => 'inside_order_items',
-			// Amazon Pay
-			'fc_integration_woocommerce_gateway_amazon_payments_advanced_express_checkout_style' => 'only_button',
-			// Express Integration Buttons
-			'fc_pro_integration_dintero_checkout_express_checkout_button_enabled' => 'yes',
-			'fc_pro_integration_klarna_checkout_express_checkout_button_enabled' => 'yes',
-			'fc_pro_integration_payson_checkout_express_checkout_button_enabled' => 'yes',
-			'fc_pro_integration_dibs_easy_express_checkout_button_enabled'  => 'yes',
-			'fc_pro_integration_svea_checkout_express_checkout_button_enabled' => 'yes',
-			'fc_pro_integration_woo_all_products_for_subscriptions_show_options_on_checkout' => 'yes',
+				// =============================== PLUGIN INTEGRATIONS (GROUPED) ===============================
+				// Woo Sendinblue
+				'fc_compat_plugin_woocommerce_sendinblue_newsletter_subscription_move_checkbox_contact_step' => 'yes',
+				// Bluehost
+				'fc_integration_bluehost_plugin_custom_fields'                  => 'no',
+				// Captcha Pro
+				'fc_integration_captcha_pro_captcha_position'                   => 'before_place_order_section',
+				// Mailchimp
+				'fc_integration_mailchimp_force_subscribe_checkbox_position'    => 'yes',
+				// Stripe
+				'fc_integration_woocommerce_gateway_stripe_apply_styles'        => 'yes',
+				// Woo Smart Coupons
+				'fc_integration_woocommerce_smart_coupons_position_checkout'    => 'before_progress_bar',
+				'fc_pro_integration_woocommerce_smart_coupons_position_cart'    => 'before_cart_items',
+				// Woo Points and Rewards
+				'wc_points_rewards_points_label'                                => sprintf( '%s:%s', __( 'Point', 'woocommerce-points-and-rewards' ), __( 'Points', 'woocommerce-points-and-rewards' ) ), // Intentionally use text domain from the plugin Points and Rewards as this is the default value set in that plugin.
+				'wc_points_rewards_cart_min_discount'                           => '',
+				'wc_points_rewards_partial_redemption_enabled'                  => 'no',
+				'fc_pro_integration_woocommerce_points_and_rewards_redeem_message_position' => 'coupon_code_section',
+				'fc_pro_integration_woocommerce_points_and_rewards_display_what_points_page' => null,
+				// Iconic Delivery Slots
+				'fc_pro_integration_iconic_delivery_slots_ignore_priority'      => 'yes',
+				// Woo Order Delivery
+				'fc_pro_integration_woocommerce_order_delivery_show_calendar_inline' => 'no',
+				'fc_pro_integration_woocommerce_order_delivery_hide_optional_fields' => 'yes',
+				'fc_pro_integration_woocommerce_order_delivery_show_estimated_time_notice' => 'yes',
+				'fc_pro_integration_woocommerce_order_delivery_estimated_time_notice_text' => '',
+				'fc_pro_integration_woocommerce_germanized_dhl_preferred_delivery_position' => 'after_shipping',
+				// Woo Subscriptions
+				'fc_pro_woocommerce_subscriptions_order_details_order_subscriptions_position' => 'inside_order_items',
+				// License Manager
+				'fc_pro_license_manager_for_woocommerce_order_details_order_licenses_position' => 'inside_order_items',
+				// Amazon Pay
+				'fc_integration_woocommerce_gateway_amazon_payments_advanced_express_checkout_style' => 'only_button',
+				// Express Integration Buttons
+				'fc_pro_integration_dintero_checkout_express_checkout_button_enabled' => 'yes',
+				'fc_pro_integration_klarna_checkout_express_checkout_button_enabled' => 'yes',
+				'fc_pro_integration_payson_checkout_express_checkout_button_enabled' => 'yes',
+				'fc_pro_integration_dibs_easy_express_checkout_button_enabled'  => 'yes',
+				'fc_pro_integration_svea_checkout_express_checkout_button_enabled' => 'yes',
+				'fc_pro_integration_woo_all_products_for_subscriptions_show_options_on_checkout' => 'yes',
 
-			// =============================== THEME COMPATIBILITY ===============================
-			'fc_compat_theme_atomion_display_order_progress'                => 'no',
-			'fc_compat_theme_atomion_display_field_labels'                  => 'yes',
-			'fc_compat_theme_impreza_header_spacing'                        => null,
-			'fc_compat_theme_zk_nito_display_field_labels'                  => 'no',
-			'fc_compat_theme_zk_nito_add_extra_fields'                      => 'no',
-			'fc_compat_theme_nyture_output_checkout_steps_section'          => 'no',
-			'fc_compat_theme_woodmart_output_checkout_steps_section'        => 'no',
-			'fc_compat_theme_woodmart_disable_theme_checkout_options'       => 'yes',
-			'fc_compat_theme_pressmart_output_checkout_steps_section'       => 'no',
-			'fc_compat_theme_betheme_output_checkout_steps_section'         => 'no',
-			'fc_compat_theme_thegem_output_checkout_steps_section'          => 'no',
-			'fc_compat_theme_porto_output_checkout_steps_section'           => 'no',
-			'fc_compat_theme_kapee_output_checkout_steps_section'           => 'no',
-			'fc_compat_theme_go_enable_account_wide_layout'                 => 'yes',
-			'fc_compat_theme_fennik_output_breadcrumbs_section'             => 'no',
-			'fc_compat_theme_dt_the7_output_additional_header_sections'     => 'no',
+				// =============================== THEME COMPATIBILITY ===============================
+				'fc_compat_theme_atomion_display_order_progress'                => 'no',
+				'fc_compat_theme_atomion_display_field_labels'                  => 'yes',
+				'fc_compat_theme_impreza_header_spacing'                        => null,
+				'fc_compat_theme_zk_nito_display_field_labels'                  => 'no',
+				'fc_compat_theme_zk_nito_add_extra_fields'                      => 'no',
+				'fc_compat_theme_nyture_output_checkout_steps_section'          => 'no',
+				'fc_compat_theme_woodmart_output_checkout_steps_section'        => 'no',
+				'fc_compat_theme_woodmart_disable_theme_checkout_options'       => 'yes',
+				'fc_compat_theme_pressmart_output_checkout_steps_section'       => 'no',
+				'fc_compat_theme_betheme_output_checkout_steps_section'         => 'no',
+				'fc_compat_theme_thegem_output_checkout_steps_section'          => 'no',
+				'fc_compat_theme_porto_output_checkout_steps_section'           => 'no',
+				'fc_compat_theme_kapee_output_checkout_steps_section'           => 'no',
+				'fc_compat_theme_go_enable_account_wide_layout'                 => 'yes',
+				'fc_compat_theme_fennik_output_breadcrumbs_section'             => 'no',
+				'fc_compat_theme_dt_the7_output_additional_header_sections'     => 'no',
 
-			// =============================== SETTINGS WITHOUT OPTIONS IN THE PANEL (INTERNAL) ===============================
-			'fc_apply_checkout_field_args'                                  => 'yes',
-			'fc_enable_checkout_validation'                                 => 'yes',
-			'fc_show_account_creation_notice_checkout_contact_step_text'    => 'yes',
-			'fc_pro_cart_restore_item_message_dismiss_button_enabled'       => 'yes',
-			'fc_pro_cart_coupon_codes_enable'                               => 'yes',
-			'fc_pro_enable_checkout_quantity_spinner_buttons'               => 'yes',
+				// =============================== SETTINGS WITHOUT OPTIONS IN THE PANEL (INTERNAL) ===============================
+				'fc_apply_checkout_field_args'                                  => 'yes',
+				'fc_enable_checkout_validation'                                 => 'yes',
+				'fc_show_account_creation_notice_checkout_contact_step_text'    => 'yes',
+				'fc_pro_cart_restore_item_message_dismiss_button_enabled'       => 'yes',
+				'fc_pro_cart_coupon_codes_enable'                               => 'yes',
+				'fc_pro_enable_checkout_quantity_spinner_buttons'               => 'yes',
 
-			// =============================== DEPRECATED SETTINGS ===============================
-			'fc_enable_checkout_place_order_sidebar'                        => 'no',
-		);
+				// =============================== DEPRECATED SETTINGS ===============================
+				'fc_enable_checkout_place_order_sidebar'                        => 'no',
+			);
 
-		/**
-		 * Filters the default values for Fluid Checkout options.
-		 *
-		 * @since 3.0.0
-		 *
-		 * @param array $defaults Default option values keyed by option name.
-		 */
-		$defaults = apply_filters( 'fc_default_option_values', $defaults );
+			/**
+			 * Filters the default values for Fluid Checkout options.
+			 *
+			 * @since 3.0.0
+			 *
+			 * @param array $defaults Default option values keyed by option name.
+			 */
+			$defaults = apply_filters( 'fc_default_option_values', $defaults );
 
-		$this->bypass_pre_option = $previous_bypass;
-		$this->is_building_default_option_values = false;
+			// Fail soft to an empty map if a filter returns a non-array
+			if ( ! is_array( $defaults ) ) {
+				$defaults = array();
+			}
 
-		// Fail soft to an empty map if a filter returns a non-array
-		if ( ! is_array( $defaults ) ) {
-			$defaults = array();
+			wp_cache_set( 'default_option_values', $defaults, self::CACHE_GROUP );
+
+			return $defaults;
 		}
-
-		wp_cache_set( 'default_option_values', $defaults, self::CACHE_GROUP );
-
-		return $defaults;
+		// Restore the bypass and the building flag on every exit.
+		finally {
+			$this->bypass_pre_option = $previous_bypass;
+			$this->is_building_default_option_values = false;
+		}
 	}
 
 
@@ -604,6 +609,15 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		 * Applied after the cache, so filtered values are never cached.
 		 */
 		return apply_filters( 'fc_settings_effective_values', $this->get_stored_effective_values() );
+	}
+
+	/**
+	 * Whether default option values are currently being built.
+	 *
+	 * The flag stays private. The profile storage parent calls this so a nested read does not cache an empty defaults map.
+	 */
+	protected function is_building_default_values() {
+		return $this->is_building_default_option_values;
 	}
 
 	/**
