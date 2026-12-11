@@ -147,6 +147,28 @@ class FluidCheckout_Settings_Cart {
 					),
 
 					array(
+						'title'             => __( 'Original price', 'fluid-checkout' ),
+						'desc'              => __( 'Display the original (regular) price crossed out next to the sale price for items that are on sale in the cart and in the checkout order summary.', 'fluid-checkout' ),
+						'id'                => 'fc_pro_enable_cart_display_original_price',
+						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_enable_cart_display_original_price' ),
+						'type'              => 'checkbox',
+						'autoload'          => false,
+						'disabled'          => true,
+						'requires'          => 'pro',
+					),
+
+					array(
+						'title'             => __( 'You saved', 'fluid-checkout' ),
+						'desc'              => __( 'Display a savings row in the order totals section after the subtotal, showing the combined savings from sale prices on cart items. Coupon and other discounts remain listed separately.', 'fluid-checkout' ),
+						'id'                => 'fc_pro_enable_cart_display_total_savings',
+						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_enable_cart_display_total_savings' ),
+						'type'              => 'checkbox',
+						'autoload'          => false,
+						'disabled'          => true,
+						'requires'          => 'pro',
+					),
+
+					array(
 						'title'             => __( 'Coupon codes', 'fluid-checkout' ),
 						'desc'              => '',
 						'desc_tip'          => __( 'Select position where to display the coupon codes section on the cart page. Only applicable when AJAX cart is enabled, and if use of coupon codes are enabled in the WooCommerce settings.', 'fluid-checkout' ),
