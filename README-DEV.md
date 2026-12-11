@@ -119,7 +119,7 @@ cd e2e/docker
 
 GitHub Actions Playwright workflow is **disabled** for now. A backup lives at `e2e/github-workflow-e2e.yml.backup` (restore to `.github/workflows/e2e.yml` to re-enable). Local runs use `npm run test:e2e` and the Docker steps above. Smoke project: `flow-place-order.spec.js` (see `e2e/playwright.projects.js`).
 
-**Playwright from the plugin root:** `npm run test:e2e` (pass flags after `--`). Open the HTML report with `npm run test:e2e:show-report`.
+**Playwright from the plugin root:** `npm run test:e2e` (pass flags after `--`). Open the HTML report with `npm run test:e2e:show-report`. The `npm version` release script runs `npm run test:e2e -- --project=e2e` after PHPUnit; keep the Docker e2e stack up (`WP_URL` default `http://localhost:8890`).
 
 **Spec prefixes** (`fc-e2e-temp.mdc`): all suite files use `feature-`, `flow-`, `compat-plugin-`, or `compat-theme-`; infra uses `e2e-`. Default **`e2e`** project: `e2e/playwright.projects.js` (`flow-place-order.spec.js` in CI). `flow-checkout` is per-theme regression (separate project).
 
