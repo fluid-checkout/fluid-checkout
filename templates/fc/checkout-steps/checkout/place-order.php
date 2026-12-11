@@ -12,8 +12,7 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package fluid-checkout
- * @version 11.4.0
- * @fc-version 5.0.2
+ * @version 5.0.2
  * @wc-version 11.4.0
  * @original plugins/woocommerce/templates/checkout/payment.php
  */
