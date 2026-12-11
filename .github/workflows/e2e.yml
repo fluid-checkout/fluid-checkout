@@ -69,17 +69,6 @@ jobs:
           ref: ${{ steps.lite.outputs.ref }}
           persist-credentials: false
 
-      # e2e/docker resolves WC_VERSION=stable and plugins-cache via standards scripts (sibling layout).
-      - name: Checkout fluid-checkout-standards
-        run: |
-          set -euo pipefail
-          dest="${GITHUB_WORKSPACE}/../fluid-checkout-standards"
-          rm -rf "$dest"
-          git clone --depth 1 --branch main \
-            https://github.com/fluid-checkout/fluid-checkout-standards.git \
-            "$dest"
-          test -f "$dest/scripts/e2e-resolve-component-version.js"
-
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
