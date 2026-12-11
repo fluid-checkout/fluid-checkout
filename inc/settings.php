@@ -59,6 +59,15 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 	private $bypass_pre_option = false;
 
 	/**
+	 * Whether default option values are currently being built.
+	 *
+	 * Stops a nested call from recursing while translations or filters call back in.
+	 *
+	 * @var bool
+	 */
+	private $is_building_default_option_values = false;
+
+	/**
 	 * Whether pre_option handlers have been registered for the current request.
 	 *
 	 * @var bool
@@ -122,6 +131,17 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		if ( false !== $cached && is_array( $cached ) ) {
 			return $cached;
 		}
+
+		// Bail if defaults are already being built. A nested call would recurse until memory runs out.
+		if ( $this->is_building_default_option_values ) {
+			return array();
+		}
+
+		$this->is_building_default_option_values = true;
+
+		// Bypass pre_option while building defaults. Translations and gettext filters may call get_option().
+		$previous_bypass = $this->bypass_pre_option;
+		$this->bypass_pre_option = true;
 
 		$defaults = array(
 			// =============================== GENERAL ===============================
@@ -371,10 +391,6 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 			'fc_enable_checkout_place_order_sidebar'                        => 'no',
 		);
 
-		// Bypass pre_option while building defaults — filter callbacks may call get_option()
-		$previous_bypass = $this->bypass_pre_option;
-		$this->bypass_pre_option = true;
-
 		/**
 		 * Filters the default values for Fluid Checkout options.
 		 *
@@ -385,6 +401,7 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 		$defaults = apply_filters( 'fc_default_option_values', $defaults );
 
 		$this->bypass_pre_option = $previous_bypass;
+		$this->is_building_default_option_values = false;
 
 		// Fail soft to an empty map if a filter returns a non-array
 		if ( ! is_array( $defaults ) ) {
