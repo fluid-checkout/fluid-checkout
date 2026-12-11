@@ -158,6 +158,9 @@ function createRunLog( { runSlug, runLabel, themeSlug, logFileName = 'run-log.md
 			issues.push( `[BLOCKING] ${ message }` );
 			lines.push( `- **BLOCKING:** ${ message }` );
 		},
+		hasBlocking() {
+			return issues.some( ( issue ) => issue.startsWith( '[BLOCKING]' ) );
+		},
 		write() {
 			const header = `# ${ runLabel } — ${ themeSlug }\n\nGenerated: ${ new Date().toISOString() }\n\n## Steps\n\n`;
 			const issueBlock = issues.length

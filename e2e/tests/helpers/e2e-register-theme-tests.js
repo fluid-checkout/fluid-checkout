@@ -8,7 +8,7 @@
 const path = require( 'path' );
 const { test } = require( '@playwright/test' );
 const { resolveThemesForRun, createRunLog, switchTheme } = require( './e2e-theme-matrix' );
-const { startHdVideo, VIDEO_WIDTH, VIDEO_HEIGHT } = require( './e2e-hd-video' );
+const { startHdVideo, shouldKeepHdVideo, VIDEO_WIDTH, VIDEO_HEIGHT } = require( './e2e-hd-video' );
 
 /**
  * @param {{
@@ -16,7 +16,7 @@ const { startHdVideo, VIDEO_WIDTH, VIDEO_HEIGHT } = require( './e2e-hd-video' );
  *   testTitlePrefix: string,
  *   prepareStack?: () => void,
  *   timeoutMs?: number,
- *   hdVideo?: boolean,
+ *   hdVideo?: boolean Default true. Set false to skip custom 2× recording (Playwright video policy still applies per project).
  *   logFileName?: string,
  *   run: (context: {
  *     page: import('@playwright/test').Page,
@@ -28,6 +28,7 @@ const { startHdVideo, VIDEO_WIDTH, VIDEO_HEIGHT } = require( './e2e-hd-video' );
  */
 function registerFeatureThemeTests( options ) {
 	const themes = resolveThemesForRun();
+	const hdVideoEnabled = options.hdVideo !== false;
 
 	test.describe.configure( { mode: 'serial' } );
 
@@ -49,8 +50,9 @@ function registerFeatureThemeTests( options ) {
 			} );
 
 			let recording = null;
+			let runThrew = false;
 
-			if ( options.hdVideo ) {
+			if ( hdVideoEnabled ) {
 				try {
 					recording = await startHdVideo( page );
 				} catch ( error ) {
@@ -67,16 +69,27 @@ function registerFeatureThemeTests( options ) {
 					switchTheme: ( slug ) => switchTheme( slug, slug === theme.slug ? theme.version : null ),
 				} );
 			} catch ( error ) {
+				runThrew = true;
 				log.issue( `Unhandled error: ${ errorMessage( error ) }` );
 			} finally {
+				const keepVideo = recording && shouldKeepHdVideo( {
+					runThrew,
+					hadBlockingLog: log.hasBlocking(),
+				} );
+
 				if ( recording ) {
 					try {
-						await recording.save( path.join( log.outputDir, 'run.webm' ) );
-						log.step( `Saved 2× video (${ VIDEO_WIDTH }×${ VIDEO_HEIGHT }).` );
+						if ( keepVideo ) {
+							await recording.save( path.join( log.outputDir, 'run.webm' ) );
+							log.step( `Saved 2× video (${ VIDEO_WIDTH }×${ VIDEO_HEIGHT }).` );
+						} else {
+							await recording.discard();
+						}
 					} catch ( error ) {
-						log.issue( `Could not save 2× video: ${ errorMessage( error ) }` );
+						log.issue( `Could not finalize 2× video: ${ errorMessage( error ) }` );
 					}
 				}
+
 				log.write();
 			}
 		} );

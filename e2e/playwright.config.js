@@ -5,11 +5,14 @@
 
 const { defineConfig, devices } = require( '@playwright/test' );
 const { e2eDefaultSpecBasenames, suiteProjects } = require( './playwright.projects' );
+const { VIEWPORT, DEVICE_SCALE_FACTOR } = require( './tests/helpers/e2e-hd-video' );
 
 const sharedUse = {
 	baseURL: process.env.WP_URL || 'http://localhost:8890',
 	...devices[ 'Desktop Chrome' ],
 	channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+	viewport: VIEWPORT,
+	deviceScaleFactor: DEVICE_SCALE_FACTOR,
 };
 
 const defaultProjectUse = {
@@ -29,7 +32,12 @@ const projects = [
 		name: suite.name,
 		testMatch: suite.testMatch,
 		timeout: suite.timeout,
-		use: defaultProjectUse,
+		use: {
+			...defaultProjectUse,
+			trace: 'off',
+			video: 'off',
+			screenshot: 'only-on-failure',
+		},
 	} ) ),
 ];
 

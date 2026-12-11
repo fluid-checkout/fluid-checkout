@@ -122,34 +122,65 @@ async function startHdVideo( page ) {
 
 	await beginCast();
 
+	const finalizeEncode = async () => {
+		await session.send( 'Page.stopScreencast' ).catch( () => {} );
+		if ( lastBuffer ) {
+			pushFrame( Buffer.alloc( 0 ), Date.now() );
+		}
+		await writeChain.catch( () => {} );
+		if ( ffmpeg.stdin.writable ) {
+			ffmpeg.stdin.end();
+		}
+		const exitCode = await new Promise( ( resolve ) => {
+			if ( ffmpeg.exitCode !== null ) {
+				resolve( ffmpeg.exitCode );
+				return;
+			}
+			ffmpeg.on( 'close', resolve );
+		} );
+		if ( exitCode !== 0 || ! fs.existsSync( tempPath ) ) {
+			if ( fs.existsSync( tempPath ) ) {
+				fs.unlinkSync( tempPath );
+			}
+			throw new Error( `HD video encode failed (${ exitCode }): ${ ffmpegError.trim() }` );
+		}
+		return tempPath;
+	};
+
 	return {
 		/**
 		 * @param {string} outputPath
 		 */
 		async save( outputPath ) {
-			await session.send( 'Page.stopScreencast' ).catch( () => {} );
-			if ( lastBuffer ) {
-				pushFrame( Buffer.alloc( 0 ), Date.now() );
-			}
-			await writeChain.catch( () => {} );
-			if ( ffmpeg.stdin.writable ) {
-				ffmpeg.stdin.end();
-			}
-			const exitCode = await new Promise( ( resolve ) => {
-				if ( ffmpeg.exitCode !== null ) {
-					resolve( ffmpeg.exitCode );
-					return;
-				}
-				ffmpeg.on( 'close', resolve );
-			} );
-			if ( exitCode !== 0 || ! fs.existsSync( tempPath ) ) {
-				throw new Error( `HD video encode failed (${ exitCode }): ${ ffmpegError.trim() }` );
-			}
+			const encodedPath = await finalizeEncode();
 			fs.mkdirSync( path.dirname( outputPath ), { recursive: true } );
-			fs.copyFileSync( tempPath, outputPath );
-			fs.unlinkSync( tempPath );
+			fs.copyFileSync( encodedPath, outputPath );
+			fs.unlinkSync( encodedPath );
+		},
+		async discard() {
+			try {
+				await finalizeEncode();
+			} catch ( error ) {
+				// Encoding may fail on a short run; still drop the temp file.
+			}
+			if ( fs.existsSync( tempPath ) ) {
+				fs.unlinkSync( tempPath );
+			}
 		},
 	};
+}
+
+/**
+ * Keep custom HD webm (default: failed runs only). Set E2E_KEEP_VIDEO=1 to always keep.
+ *
+ * @param {{ runThrew?: boolean, hadBlockingLog?: boolean }} flags
+ * @return {boolean}
+ */
+function shouldKeepHdVideo( flags = {} ) {
+	if ( process.env.E2E_KEEP_VIDEO === '1' ) {
+		return true;
+	}
+	return Boolean( flags.runThrew || flags.hadBlockingLog );
 }
 
 module.exports = {
@@ -158,4 +189,5 @@ module.exports = {
 	VIDEO_WIDTH,
 	VIDEO_HEIGHT,
 	startHdVideo,
+	shouldKeepHdVideo,
 };
