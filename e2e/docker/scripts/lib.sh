@@ -42,3 +42,9 @@ wp() { dc run --rm -T cli wp --url="$WP_URL" "$@"; }
 theme_install() {
 	dc run --rm -T --entrypoint sh cli -c "wget -q -O /tmp/t.zip https://downloads.wordpress.org/theme/$1.latest-stable.zip && wp --url=$WP_URL theme install /tmp/t.zip --force"
 }
+
+# Install a specific wordpress.org theme version (e.g. storefront 4.6.0).
+theme_install_version() {
+	local slug="$1" ver="$2"
+	dc run --rm -T --entrypoint sh cli -c "wget -q -O /tmp/t.zip https://downloads.wordpress.org/theme/${slug}.${ver}.zip && wp --url=$WP_URL theme install /tmp/t.zip --force"
+}

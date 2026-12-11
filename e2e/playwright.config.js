@@ -4,6 +4,34 @@
  */
 
 const { defineConfig, devices } = require( '@playwright/test' );
+const { e2eDefaultSpecBasenames, suiteProjects } = require( './playwright.projects' );
+
+const sharedUse = {
+	baseURL: process.env.WP_URL || 'http://localhost:8890',
+	...devices[ 'Desktop Chrome' ],
+	channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+};
+
+const defaultProjectUse = {
+	...sharedUse,
+	trace: 'retain-on-failure',
+	screenshot: 'only-on-failure',
+	video: 'retain-on-failure',
+};
+
+const projects = [
+	{
+		name: 'e2e',
+		testMatch: e2eDefaultSpecBasenames,
+		use: defaultProjectUse,
+	},
+	...suiteProjects.map( ( suite ) => ( {
+		name: suite.name,
+		testMatch: suite.testMatch,
+		timeout: suite.timeout,
+		use: defaultProjectUse,
+	} ) ),
+];
 
 module.exports = defineConfig( {
 	testDir: './tests',
@@ -16,12 +44,5 @@ module.exports = defineConfig( {
 		[ 'list' ],
 		[ 'html', { open: 'never' } ],
 	],
-	use: {
-		baseURL: process.env.WP_URL || 'http://localhost:8890',
-		trace: 'retain-on-failure',
-		screenshot: 'only-on-failure',
-		video: 'retain-on-failure',
-		...devices[ 'Desktop Chrome' ],
-		channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
-	},
+	projects,
 } );

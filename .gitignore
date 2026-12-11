@@ -17,6 +17,7 @@ gulp-settings.local.json
 plugins-cache.config.local.json
 themes-cache.config.local.json
 env.local.config.sh
+.env
 
 # Translation backup files
 **/*.po~
@@ -70,9 +71,14 @@ js
 css
 build
 
-# E2E plugin symlinks must not live under this repo (use wp-content/e2e-fc/ via e2e/docker/scripts/lib.sh)
+# E2E (Playwright). Plugin trees use wp-content/e2e-fc/ via e2e/docker/scripts/lib.sh when present.
+# Use one repository-root .gitignore only — do not add e2e/.gitignore. See fc-e2e-temp.mdc for e2e/temp/ layout.
 e2e/plugins-src/
 e2e/plugins-cache/
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/temp/
 
 # Generated replacements manifest (regenerate before every check; keep replacements.config.json committed)
 replacements.json

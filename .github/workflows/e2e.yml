@@ -101,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           cd e2e
-          npx playwright test
+          npx playwright test --project=e2e
 
       - name: Upload the Playwright report
         if: failure()
