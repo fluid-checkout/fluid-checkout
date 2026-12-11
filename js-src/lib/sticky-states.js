@@ -41,8 +41,13 @@
 		threshold: 0,
 
 		refreshRate: 50,
+
+		checkoutHeaderSelector: '.fc-checkout-header',
+		stickyOffsetProperty: '--fluidcheckout--sticky-offset-top',
+		stickyOffsetGap: 8,
 	};
 	var _resizeObserver;
+	var _lastStickyOffsetTop = '';
 
 
 
@@ -312,6 +317,61 @@
 				manager.innerElement.style.top = '';
 			}
 		}
+
+		updateStickyOffset();
+	};
+
+
+
+	/**
+	 * Write the combined height of the fixed header and top-stuck bars to the page.
+	 * Focus scrolling uses this as scroll-padding so the target is not covered.
+	 */
+	var updateStickyOffset = function() {
+		var offset = 0;
+		var header = document.querySelector( _settings.checkoutHeaderSelector );
+		var headerRect;
+		var stuckElements;
+		var i;
+		var stuckElement;
+		var innerElement;
+		var rect;
+		var nextOffset;
+
+		// Include the checkout header while it is fixed over the page
+		if ( header && 'fixed' === window.getComputedStyle( header ).position ) {
+			headerRect = header.getBoundingClientRect();
+
+			if ( headerRect.bottom > 0 ) {
+				offset = headerRect.bottom;
+			}
+		}
+
+		stuckElements = document.querySelectorAll( _settings.elementSelector + '.' + _settings.isStickyTopClass );
+
+		// Add each top-stuck bar that continues the stack under the header
+		for ( i = 0; i < stuckElements.length; i++ ) {
+			stuckElement = stuckElements[ i ];
+			innerElement = stuckElement.querySelector( _settings.innerElementSelector ) || stuckElement;
+			rect = innerElement.getBoundingClientRect();
+
+			if ( rect.height > 0 && rect.top <= offset + 1 && rect.bottom > offset ) {
+				offset = rect.bottom;
+			}
+		}
+
+		// Leave a small gap under the bars
+		if ( offset > 0 ) {
+			offset += _settings.stickyOffsetGap;
+		}
+
+		nextOffset = Math.ceil( offset ) + 'px';
+
+		// Bail if the offset has not changed
+		if ( nextOffset === _lastStickyOffsetTop ) { return; }
+
+		_lastStickyOffsetTop = nextOffset;
+		document.documentElement.style.setProperty( _settings.stickyOffsetProperty, nextOffset );
 	};
 
 

@@ -425,6 +425,11 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 			'--fluidcheckout--color--light-grey'        => '#323234',
 			'--fluidcheckout--color--lighter-grey'      => '#28282a',
 			'--fluidcheckout--color--white'             => '#000',
+			// 18.8:1, 12.6:1 and 11.5:1 on #000. Link is also 8.1:1 on the dark payment box (#28282a).
+			'--fluidcheckout--color--text'              => '#f2f2f2',
+			'--fluidcheckout--color--text-light'        => '#c8c8c8',
+			'--fluidcheckout--color--link'              => '#9ec1ff',
+			'--fluidcheckout--field--text-color'        => '#f2f2f2',
 
 			'--fluidcheckout--color--success'           => '#00cc66',
 			'--fluidcheckout--color--error'             => '#ec5b5b',

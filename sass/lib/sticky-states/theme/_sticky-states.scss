@@ -26,3 +26,11 @@
 [data-sticky-states].is-end-position > [data-sticky-states-inner] {
 	position: absolute;
 }
+
+
+
+
+
+html {
+	scroll-padding-top: var( --fluidcheckout--sticky-offset-top, 0px );
+}
