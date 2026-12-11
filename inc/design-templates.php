@@ -418,21 +418,22 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 */
 	public function get_css_variables_dark_mode() {
 		return array(
-			'--fluidcheckout--color--black'             => '#fff',
-			'--fluidcheckout--color--darker-grey'       => '#f3f3f3',
-			'--fluidcheckout--color--dark-grey'         => '#d8d8d8',
-			'--fluidcheckout--color--grey'              => '#7b7575',
-			'--fluidcheckout--color--light-grey'        => '#323234',
-			'--fluidcheckout--color--lighter-grey'      => '#28282a',
-			'--fluidcheckout--color--white'             => '#000',
+			'--fluidcheckout--color--black'                => '#fff',
+			'--fluidcheckout--color--darker-grey'          => '#f3f3f3',
+			'--fluidcheckout--color--dark-grey'            => '#d8d8d8',
+			'--fluidcheckout--color--grey'                 => '#7b7575',
+			'--fluidcheckout--color--light-grey'           => '#323234',
+			'--fluidcheckout--color--lighter-grey'         => '#28282a',
+			'--fluidcheckout--color--white'                => '#000',
 
-			'--fluidcheckout--color--success'           => '#00cc66',
-			'--fluidcheckout--color--error'             => '#ec5b5b',
-			'--fluidcheckout--color--alert'             => '#ff781f',
-			'--fluidcheckout--color--info'              => '#2184fd',
+			'--fluidcheckout--color--success'              => '#00cc66',
+			'--fluidcheckout--color--error'                => '#ec5b5b',
+			'--fluidcheckout--color--alert'                => '#ff781f',
+			'--fluidcheckout--color--info'                 => '#2184fd',
+			'--fluidcheckout--color--success-highlight'    => '#0a2e1c',
 
-			'--fluidcheckout--shadow-color--darker'     => 'rgba( 255, 255, 255, .30 )',
-			'--fluidcheckout--shadow-color--dark'       => 'rgba( 255, 255, 255, .15 )',
+			'--fluidcheckout--shadow-color--darker'        => 'rgba( 255, 255, 255, .30 )',
+			'--fluidcheckout--shadow-color--dark'          => 'rgba( 255, 255, 255, .15 )',
 		);
 	}
 
