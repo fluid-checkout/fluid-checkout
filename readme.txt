@@ -426,6 +426,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Fixed: Google API key field squeezed to a tiny width on the Address autocomplete settings when the admin language uses longer button labels.
 * Fixed: Extra processing on every option read on the site caused by settings profiles.
 * Fixed: Shipping and billing postcode no longer cleared by a raced checkout update, which could save the order with zero tax while the ZIP still appeared on the order address.
+* Fixed: Fatal error caused by infinite recursion when flushing the object cache while another plugin translates strings using saved options.
 
 = 5.0.1 - 2026-11-18 =
 
