@@ -1776,7 +1776,8 @@ jQuery( function ( $ ) {
 							}
 							$( _settings.checkoutPlaceOrderSelector ).removeAttr( 'disabled' );
 							$( _settings.checkoutPlaceOrderSelector ).removeClass( 'disabled' );
-							FCUtils.maybeRefocusElement( currentFocusedElement );
+							// Leave focus for the error notice. Restoring the place order button runs
+							// after submit_error() focuses that notice and pulls keyboard users away from it.
 							// END - Unblock the place order button
 
 							// Trigger update in case we need a fresh nonce
@@ -1823,7 +1824,7 @@ jQuery( function ( $ ) {
 						}
 						$( _settings.checkoutPlaceOrderSelector ).removeAttr( 'disabled' );
 						$( _settings.checkoutPlaceOrderSelector ).removeClass( 'disabled' );
-						FCUtils.maybeRefocusElement( currentFocusedElement );
+						// Leave focus for the error notice shown by submit_error() below.
 						// END - Unblock the place order button
 
 						// Detach the unload handler that prevents a reload / redirect

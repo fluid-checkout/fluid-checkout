@@ -571,7 +571,7 @@ class FluidCheckout_CouponCodes extends FluidCheckout {
 	 * Output the coupon codes messages container element.
 	 */
 	public function output_coupon_codes_messages_container() {
-		echo '<div class="fc-coupon-code-messages"></div>';
+		echo '<div class="fc-coupon-code-messages" role="status" aria-live="polite" aria-atomic="true"></div>';
 	}
 
 

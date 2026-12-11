@@ -219,7 +219,7 @@ class FluidCheckout_Login extends FluidCheckout {
 	 * Output the login messages container element.
 	 */
 	public function output_login_messages_container() {
-		echo '<div class="fc-login-messages"></div>';
+		echo '<div class="fc-login-messages" role="alert" aria-atomic="true"></div>';
 	}
 
 }

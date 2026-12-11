@@ -416,6 +416,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Improved: Compatibility with WooCommerce 11.4.
 * Improved: PHPUnit uses a shared WordPress test install via componentsCache in gulp-settings.local.json. npm test prints the installed WordPress version after the results.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
+* Improved: Announce checkout field errors, coupon and login messages, and email suggestions to screen readers. Keep keyboard focus on the error notice after an order cannot be placed, and on the coupon field after its message is dismissed.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
 * Fixed: Background of the guest checkout section separator not matching the background behind it with some design templates and themes.
 * Fixed: Duplicate "Enter your address to view shipping options" message on the cart page when no address is entered yet.

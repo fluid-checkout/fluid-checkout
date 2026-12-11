@@ -34,6 +34,7 @@
 		suggestionTemplate: '{address}@<span class="mailcheck-suggestion-domain">{domain}</span>',
 	}
 	var _tempTarget = null;
+	var _lastAnnouncedSuggestion = '';
 
 
 
@@ -71,6 +72,16 @@
 
 
 	/**
+	 * Remove suggestions and allow the same text to be announced again later.
+	 */
+	var handleSuggestionEmpty = function() {
+		removeSuggestions();
+		_lastAnnouncedSuggestion = '';
+	}
+
+
+
+	/**
 	 * Add Mailcheck suggestions elements
 	 */
 	var handleSuggested = function( suggestion ) {
@@ -99,11 +110,38 @@
 		// Create suggestion element and add it after the field
 		var element = document.createElement( 'div' );
 		element.innerHTML = suggestedElementHtml;
-		parent.insertBefore( element.firstChild, insertPositionElement );
+		var suggestionElement = element.firstChild;
+		parent.insertBefore( suggestionElement, insertPositionElement );
 		element = null;
 
 		_tempTarget.classList.add( _settings.mailFieldSuggestedClass );
+
+		announceSuggestion( suggestionElement );
 	}
+
+
+
+	/**
+	 * Announce the email suggestion when its text changes.
+	 *
+	 * @param   {Element}  suggestionElement  Suggestion element just inserted.
+	 */
+	var announceSuggestion = function( suggestionElement ) {
+		var suggestionText = suggestionElement && suggestionElement.textContent ? suggestionElement.textContent.trim() : '';
+
+		// Bail if there is nothing to say
+		if ( ! suggestionText ) { return; }
+
+		// Bail if this same suggestion was already announced. The element is recreated while typing.
+		if ( suggestionText === _lastAnnouncedSuggestion ) { return; }
+
+		_lastAnnouncedSuggestion = suggestionText;
+
+		// Announce through the WordPress live region
+		if ( window.wp && window.wp.a11y && 'function' === typeof window.wp.a11y.speak ) {
+			window.wp.a11y.speak( suggestionText, 'polite' );
+		}
+	};
 
 
 
@@ -165,7 +203,7 @@
 		Mailcheck.run( {
 			email: _tempTarget.value,
 			suggested: handleSuggested,
-			empty: removeSuggestions
+			empty: handleSuggestionEmpty
 		} );
 
 		// Clear the temp target

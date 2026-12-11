@@ -24,6 +24,7 @@
 	var _hasInitialized = false;
 	var _publicMethods = {};
 	var _validationTypes = {};
+	var _lastAnnouncedInlineMessageByField = {};
 	var _settings = {
 		bodyClass:                               'fc-checkout-validation--active',
 		formSelector:                            'form.checkout',
@@ -152,6 +153,91 @@
 		var describedbyValue = field.getAttribute( 'aria-describedby' );
 		describedbyValue = describedbyValue ? describedbyValue : '';
 		field.setAttribute( 'aria-describedby', describedbyValue + ' ' + elementId );
+	};
+
+
+
+	/**
+	 * Get a stable key for the field's last announced message.
+	 *
+	 * @param   {Element}  field  Field the message belongs to.
+	 *
+	 * @return  {String}          Field id or name, or an empty string.
+	 */
+	var getInlineMessageFieldKey = function( field ) {
+		// Bail if the field is missing
+		if ( ! field ) { return ''; }
+
+		// Prefer the id, then the name
+		if ( field.id ) { return field.id; }
+		if ( field.name ) { return field.name; }
+
+		return '';
+	};
+
+
+
+	/**
+	 * Check whether this validation should be announced.
+	 * Step submit (`validate-all`) moves focus to the field, which already reads `aria-describedby`.
+	 * `input` would speak on every key press.
+	 *
+	 * @param   {String}  validationEvent  Event that triggered validation.
+	 *
+	 * @return  {Boolean}                  True when the message should be spoken.
+	 */
+	var shouldAnnounceInlineMessage = function( validationEvent ) {
+		return 'change' === validationEvent || 'focusout' === validationEvent || 'blur' === validationEvent;
+	};
+
+
+
+	/**
+	 * Announce an inline field error once per distinct message.
+	 *
+	 * @param   {Element}  field            Field the message belongs to.
+	 * @param   {String}   messageText      Message text.
+	 * @param   {String}   validationEvent  Event that triggered validation.
+	 */
+	var announceInlineMessage = function( field, messageText, validationEvent ) {
+		var fieldKey;
+
+		// Bail when this pass should stay silent
+		if ( ! shouldAnnounceInlineMessage( validationEvent ) ) { return; }
+
+		// Bail if there is nothing to say
+		if ( ! messageText ) { return; }
+
+		fieldKey = getInlineMessageFieldKey( field );
+
+		// Bail if the field cannot be remembered
+		if ( ! fieldKey ) { return; }
+
+		// Bail if this field already announced the same text. Messages are recreated on every validation.
+		if ( messageText === _lastAnnouncedInlineMessageByField[ fieldKey ] ) { return; }
+
+		_lastAnnouncedInlineMessageByField[ fieldKey ] = messageText;
+
+		// Announce through the WordPress live region
+		if ( window.wp && window.wp.a11y && 'function' === typeof window.wp.a11y.speak ) {
+			window.wp.a11y.speak( messageText, 'assertive' );
+		}
+	};
+
+
+
+	/**
+	 * Forget the last announced message so a later error can be spoken again.
+	 *
+	 * @param   {Element}  field  Field that is valid again.
+	 */
+	var clearAnnouncedInlineMessage = function( field ) {
+		var fieldKey = getInlineMessageFieldKey( field );
+
+		// Bail if the field cannot be remembered
+		if ( ! fieldKey ) { return; }
+
+		delete _lastAnnouncedInlineMessageByField[ fieldKey ];
 	};
 
 
@@ -409,11 +495,13 @@
 	 * @param  {Field}    field              Field to validation.
 	 * @param  {Element}  formRow            Form row element.
 	 * @param  {Array}    validationResults  Validation results array.
+	 * @param  {String}   validationEvent    Event that triggered the validation.
 	 * @return {Boolean}                     True if all fields are valid.
 	 */
-	var processValidationResults = function( field, formRow, validationResults ) {
+	var processValidationResults = function( field, formRow, validationResults, validationEvent ) {
 		// Initialize variables
 		var valid = true;
+		var messages = [];
 
 		// Iterate validation results
 		var validationResultsNames = Object.getOwnPropertyNames( validationResults );
@@ -438,6 +526,11 @@
 					// Add inline message
 					addInlineMessage( field, formRow, message, invalidClass );
 
+					// Keep the text so it can be announced once
+					if ( message ) {
+						messages.push( message );
+					}
+
 					// Add field validation invalid classes for the validation type
 					formRow.classList.add( _settings.invalidClass +'-'+ validationType.invalidClass );
 				}
@@ -450,6 +543,14 @@
 
 		// Set field as invalid for accessibility
 		field.setAttribute( 'aria-invalid', ! valid );
+
+		// Announce a new or changed error, or forget it once the field is valid
+		if ( messages.length ) {
+			announceInlineMessage( field, messages.join( ' ' ), validationEvent );
+		}
+		else {
+			clearAnnouncedInlineMessage( field );
+		}
 
 		return valid;
 	};
@@ -597,7 +698,7 @@
 		// TODO: Maybe trigger validation of related fields (ie zip > State, Country)
 
 		// Process results
-		return processValidationResults( field, formRow, validationResults );
+		return processValidationResults( field, formRow, validationResults, validationEvent );
 	};
 
 	/**
