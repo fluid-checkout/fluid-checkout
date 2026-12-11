@@ -614,9 +614,9 @@ class FluidCheckout_Settings extends FluidCheckout_ProfileStorage {
 	/**
 	 * Whether default option values are currently being built.
 	 *
-	 * The flag stays private. The profile storage parent calls this so a nested read does not cache an empty defaults map.
+	 * The flag stays private. This read tells the profile storage parent not to cache an empty defaults map.
 	 */
-	protected function is_building_default_values() {
+	public function is_building_default_values() {
 		return $this->is_building_default_option_values;
 	}
 

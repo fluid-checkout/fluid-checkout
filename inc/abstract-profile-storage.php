@@ -444,7 +444,7 @@ abstract class FluidCheckout_ProfileStorage extends FluidCheckout {
 	 *
 	 * Settings overrides this so a nested read does not cache an effective map built from an empty defaults list.
 	 */
-	protected function is_building_default_values() {
+	public function is_building_default_values() {
 		return false;
 	}
 
