@@ -5,19 +5,19 @@
 // These rules stay under `.has-fc-dark-mode`. An unset custom property with `!important`
 // computes to `unset` and would still replace theme heading and link colors in the light scheme.
 
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar ),
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ),
 body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ),
 body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) {
 	color: var( --fluidcheckout--color--text, inherit );
 }
 
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar ) :is( h1, h2, h3, h4, h5, h6, p, li, label, legend, td, th, dt, dd ),
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) :is( h1, h2, h3, h4, h5, h6, p, li, label, legend, td, th, dt, dd ),
 body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) :is( h1, h2, h3, h4, h5, h6, p, li, label, legend, td, th, dt, dd ),
 body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) :is( h1, h2, h3, h4, h5, h6, p, li, label, legend, td, th, dt, dd ) {
 	color: var( --fluidcheckout--color--text ) !important; // Needed to override theme text colors on the dark background
 }
 
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar ) a:not( .button ):not( .wp-element-button ):not( .fc-place-order-button ):not( .checkout-button ),
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) a:not( .button ):not( .wp-element-button ):not( .fc-place-order-button ):not( .checkout-button ),
 body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) a:not( .button ):not( .wp-element-button ):not( .fc-place-order-button ):not( .checkout-button ),
 body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) a:not( .button ):not( .wp-element-button ):not( .checkout-button ) {
 	color: var( --fluidcheckout--color--link ) !important; // Needed to override theme link colors on the dark background
@@ -52,11 +52,7 @@ body.has-fc-dark-mode :is( .fc-wrapper, .fc-content, .fc-checkout-order-review, 
 	color: var( --fluidcheckout--color--error, #ff6b6b ) !important; // Needed to override theme required and error colors
 }
 
-// The login dialog is outside those sections. Theme label colors are 1.60:1 on Purple and 4.06:1 on Storefront.
-body.has-fc-dark-mode .fc-login-form label {
-	color: var( --fluidcheckout--color--text ) !important; // Needed to override theme label colors on the dark dialog
-}
-
+// The login dialog is printed in the footer, outside the sections above. Its title, text, and links use those rules.
 body.has-fc-dark-mode .fc-login-form :is( .required, abbr.required ) {
 	color: var( --fluidcheckout--color--error, #ff6b6b ) !important; // Needed to override theme required-mark colors on the dark dialog
 }
