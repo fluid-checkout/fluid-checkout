@@ -298,6 +298,33 @@
 
 
 	/**
+	 * Name the flyout from its first heading once it is a dialog.
+	 *
+	 * @param   {Object}  manager  Flyout manager.
+	 */
+	var setFlyoutAccessibleName = function( manager ) {
+		var ariaLabelValue = manager.element.getAttribute( 'aria-label' );
+		var ariaLabelledbyValue = manager.contentElement.getAttribute( 'aria-labelledby' );
+		var firstHeading;
+		var headingId;
+
+		// Bail if the flyout already has a name
+		if ( ( ariaLabelValue && '' !== ariaLabelValue ) || ( ariaLabelledbyValue && '' !== ariaLabelledbyValue ) ) { return; }
+
+		firstHeading = manager.contentElement.querySelector( manager.settings.headingsSelector );
+
+		// Bail if there is no heading to name the dialog
+		if ( ! firstHeading ) { return; }
+
+		headingId = firstHeading.id != undefined && '' !== firstHeading.id ? firstHeading.id : manager.element.id + '-heading';
+		firstHeading.id = headingId;
+		manager.contentElement.setAttribute( 'aria-labelledby', headingId );
+		manager.labelledBySetOnOpen = true;
+	};
+
+
+
+	/**
 	 * Open element
 	 */
 	_publicMethods.open = function ( element ) {
@@ -324,6 +351,8 @@
 			// Set flyout content `role` attribute from data attributes
 			var roleAttrValue = manager.element.getAttribute( manager.settings.flyoutRoleAttribute ) == 'alert' || manager.element.getAttribute( manager.settings.flyoutRoleAttribute ) == 'alertdialog' ? 'alertdialog' : 'dialog';
 			manager.contentElement.setAttribute( 'role', roleAttrValue );
+			manager.contentElement.setAttribute( 'aria-modal', 'true' );
+			setFlyoutAccessibleName( manager );
 
 			// Set content element as focusable
 			manager.contentElement.setAttribute( 'tabindex', 0 );
@@ -378,6 +407,13 @@
 
 			// Remove flyout content `role` attribute
 			manager.contentElement.removeAttribute( 'role' );
+			manager.contentElement.removeAttribute( 'aria-modal' );
+
+			// Remove the name that was added for the open dialog
+			if ( manager.labelledBySetOnOpen ) {
+				manager.contentElement.removeAttribute( 'aria-labelledby' );
+				manager.labelledBySetOnOpen = false;
+			}
 
 			// Set content element as not-focusable
 			manager.contentElement.removeAttribute( 'tabindex' );
@@ -531,19 +567,8 @@
 		manager.settings.openAnimationClass = openAnimationAttrValue && openAnimationAttrValue != '' ? openAnimationAttrValue : _settings.openAnimationClass;
 		manager.settings.closeAnimationClass = closeAnimationAttrValue && closeAnimationAttrValue != '' ? closeAnimationAttrValue : _settings.closeAnimationClass;
 
-		// Set flyout accessible name
-		var ariaLabelValue = manager.element.getAttribute( 'aria-label' );
-		var ariaLabelledbyValue = manager.element.getAttribute( 'aria-labelledby' );
-		if ( ( ! ariaLabelValue || ariaLabelValue == '' ) && ( ! ariaLabelledbyValue || ariaLabelledbyValue == '' ) ) {
-			var firstHeading = manager.contentElement.querySelector( manager.settings.headingsSelector );
-			
-			// Set `aria-labelled` If a heading element exists inside the flyout content element
-			if ( firstHeading ) {
-				var headingId = firstHeading.id != undefined && firstHeading.id != '' ? firstHeading.id : manager.element.id + '-heading';
-				firstHeading.id = headingId;
-				manager.contentElement.setAttribute( 'aria-labelledby', headingId );
-			}
-		}
+		// The accessible name is applied when the flyout opens as a dialog.
+		// Setting aria-labelledby here would leave it on elements that have no role, such as the desktop order summary.
 
 		// Set flyout accessible description
 		var ariaDescribedbyValue = manager.element.getAttribute( 'aria-describedby' );

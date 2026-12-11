@@ -297,6 +297,26 @@ class FluidCheckout_CheckoutFields_Test extends TestCase {
 	}
 
 	/**
+	 * Test: contact fields use autocomplete tokens assistive tech and axe accept.
+	 */
+	public function test_contact_autocomplete_tokens_are_valid() {
+		$args = $this->get_sut()->get_checkout_field_args();
+
+		$this->assertSame( 'email', $args['billing_email']['custom_attributes']['data-autocomplete'] );
+		$this->assertSame( 'given-name', $args['billing_first_name']['custom_attributes']['data-autocomplete'] );
+		$this->assertSame( 'family-name', $args['billing_last_name']['custom_attributes']['data-autocomplete'] );
+		$this->assertSame( 'tel', $args['billing_phone']['custom_attributes']['data-autocomplete'] );
+
+		foreach ( $args as $field_key => $field_args ) {
+			if ( empty( $field_args['custom_attributes']['data-autocomplete'] ) ) {
+				continue;
+			}
+
+			$this->assertStringNotContainsString( 'contact ', $field_args['custom_attributes']['data-autocomplete'], $field_key );
+		}
+	}
+
+	/**
 	 * Coupon code field is Fluid Checkout markup and needs a non-empty autocomplete value.
 	 */
 	public function test_coupon_code_field_has_autocomplete_off() {

@@ -12,7 +12,7 @@
  *
  * @see     https://docs.woocommerce.com/document/template-structure/
  * @package fluid-checkout
- * @version 4.1.0
+ * @version 5.0.2
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -54,7 +54,7 @@ defined( 'ABSPATH' ) || exit;
 				<a href="#close" class="button--flyout-close" data-flyout-close aria-label="<?php echo esc_html( _x( 'Close', 'Close button aria-label', 'fluid-checkout' ) ); ?>"></a>
 			</div>
 
-			<div class="fc-login-form__title"><?php
+			<h2 class="fc-login-form__title" id="fc-login-form__title"><?php
 				/**
 				 * Filters the title of the checkout login modal.
 				 *
@@ -63,7 +63,7 @@ defined( 'ABSPATH' ) || exit;
 				 * @param string $title Title text.
 				 */
 				echo esc_html( apply_filters( 'fc_checkout_login_modal_title', __( 'Log in to your account', 'fluid-checkout' ) ) );
-			?></div>
+			?></h2>
 
 			<?php woocommerce_login_form( array( 'redirect' => wc_get_checkout_url() ) ); ?>
 
