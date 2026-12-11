@@ -113,34 +113,17 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 * @param array $classes Classes for the body element.
 	 */
 	public function maybe_add_body_class( $classes ) {
-		// Bail if not on a page that uses these design styles
-		if ( ! $this->is_design_styles_page() ) { return $classes; }
+		// Bail if not on affected pages.
+		if (
+			! function_exists( 'is_checkout' )
+			|| (
+				( ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) // Checkout page
+				&& ! is_wc_endpoint_url( 'add-payment-method' ) // Add payment method page
+				&& ! is_wc_endpoint_url( 'edit-address' ) // Edit address page
+			)
+		) { return $classes; }
 
 		return $this->add_body_class( $classes );
-	}
-
-	/**
-	 * Check whether the current request should get checkout design styles.
-	 *
-	 * Includes the cart and order received pages so the dark scheme covers those sections.
-	 *
-	 * @return  bool
-	 *
-	 * @since   5.0.2
-	 */
-	public function is_design_styles_page() {
-		// Cart
-		if ( function_exists( 'is_cart' ) && is_cart() ) { return true; }
-
-		// Order received, add payment method, and edit address
-		if ( function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'add-payment-method' ) || is_wc_endpoint_url( 'edit-address' ) ) ) { return true; }
-
-		if ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) { return true; }
-
-		// Checkout, except the pay page
-		if ( function_exists( 'is_checkout' ) && is_checkout() && ( ! function_exists( 'is_checkout_pay_page' ) || ! is_checkout_pay_page() ) && ( ! function_exists( 'is_order_received_page' ) || ! is_order_received_page() ) ) { return true; }
-
-		return false;
 	}
 
 
@@ -384,8 +367,15 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 * Maybe output custom styles to the checkout page.
 	 */
 	public function maybe_output_custom_styles() {
-		// Bail if not on a page that uses these design styles
-		if ( ! $this->is_design_styles_page() ) { return; }
+		// Bail if not on affected pages.
+		if (
+			! function_exists( 'is_checkout' )
+			|| (
+				( ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) // Checkout page
+				&& ! is_wc_endpoint_url( 'add-payment-method' ) // Add payment method page
+				&& ! is_wc_endpoint_url( 'edit-address' ) // Edit address page
+			)
+		) { return; }
 
 		$this->output_custom_styles();
 	}

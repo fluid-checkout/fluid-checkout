@@ -47,8 +47,7 @@ body.has-fc-dark-mode .fc-progress-bar__step.is-complete {
 }
 
 // Theme required marks and the default error red miss 4.5:1 on the dark background.
-body.has-fc-dark-mode .required,
-body.has-fc-dark-mode abbr.required,
-body.has-fc-dark-mode .fc-inline-error {
+// Limited to Fluid Checkout sections so theme header, footer and search marks stay as they are.
+body.has-fc-dark-mode :is( .fc-wrapper, .fc-content, .fc-checkout-order-review, .fc-sidebar ) :is( .required, abbr.required, .fc-inline-error ) {
 	color: var( --fluidcheckout--color--error, #ff6b6b ) !important; // Needed to override theme required and error colors
 }

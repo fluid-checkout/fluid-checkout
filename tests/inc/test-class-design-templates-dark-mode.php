@@ -61,6 +61,8 @@ class FluidCheckout_DesignTemplatesDarkMode_Test extends TestCase {
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--text-light'], $payment ) );
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--link'], $black ) );
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--link'], $payment ) );
+		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--error'], $black ) );
+		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--error'], $payment ) );
 		$this->assertArrayNotHasKey( '--fluidcheckout--field--text-color', $variables );
 	}
 
