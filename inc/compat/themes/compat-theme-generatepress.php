@@ -48,16 +48,26 @@ class FluidCheckout_ThemeCompat_GeneratePress extends FluidCheckout {
 			$background_color = $theme_settings['form_background_color'];
 		}
 
+		// This background is printed on :root, including in the dark scheme.
+		$field_text_color = FluidCheckout_DesignTemplates::instance()->get_field_text_color_for_background( $background_color );
+
 		// Add CSS variables
+		$root_variables = array(
+			// Form field styles
+			'--fluidcheckout--field--height' => '46.64px',
+			'--fluidcheckout--field--padding-left' => '15px',
+			'--fluidcheckout--field--border-color' => $border_color,
+			'--fluidcheckout--field--background-color' => $background_color,
+			'--fluidcheckout--field--background-color--accent' => 'var(--accent)',
+		);
+
+		// Maybe set field text when the background is a hex color
+		if ( '' !== $field_text_color ) {
+			$root_variables['--fluidcheckout--field--text-color'] = $field_text_color;
+		}
+
 		$new_css_variables = array(
-			':root' => array(
-				// Form field styles
-				'--fluidcheckout--field--height' => '46.64px',
-				'--fluidcheckout--field--padding-left' => '15px',
-				'--fluidcheckout--field--border-color' => $border_color,
-				'--fluidcheckout--field--background-color' => $background_color,
-				'--fluidcheckout--field--background-color--accent' => 'var(--accent)',
-			),
+			':root' => $root_variables,
 		);
 
 		return FluidCheckout_DesignTemplates::instance()->merge_css_variables( $css_variables, $new_css_variables );

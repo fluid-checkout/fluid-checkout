@@ -72,6 +72,11 @@ class FluidCheckout_ThemeCompat_Neighborhood extends FluidCheckout {
 		$secondary_accent_color = get_option( 'secondary_accent_color', '#2e2e36' );
 		$secondary_accent_alt_color = get_option( 'secondary_accent_alt_color', '#ffffff' );
 		$body_text_color = get_option( 'body_color', '#222222' );
+
+		// The field background is printed on :root, so a light background cannot keep light text.
+		if ( FluidCheckout_DesignTemplates::instance()->is_light_color( $alt_bg_color ) && FluidCheckout_DesignTemplates::instance()->is_light_color( $body_text_color ) ) {
+			$body_text_color = '#1e212b';
+		}
 		$accent_color = get_option( 'accent_color', '#07c1b6' );
 		
 		// Add CSS variables

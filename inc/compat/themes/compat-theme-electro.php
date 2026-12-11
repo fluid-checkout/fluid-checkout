@@ -227,6 +227,7 @@ class FluidCheckout_ThemeCompat_Electro extends FluidCheckout {
 				'--fluidcheckout--field--border-color' => '#ddd',
 				'--fluidcheckout--field-item--border-radius' => '12px',
 				'--fluidcheckout--field--background-color' => '#fff',
+				'--fluidcheckout--field--text-color' => '#333e48',
 				'--fluidcheckout--field--background-color--accent' => $colors['primary-background-color'],
 				'--fluidcheckout--field--text-color--accent' => $colors['primary-text-color'],
 				'--fluidcheckout--field--text-color--focus' => $colors['primary-text-color'],
@@ -241,6 +242,7 @@ class FluidCheckout_ThemeCompat_Electro extends FluidCheckout {
 				array(
 					'--fluidcheckout--field--border-color' => '#000',
 					'--fluidcheckout--field--background-color' => '#000',
+					'--fluidcheckout--field--text-color' => '#f2f2f2',
 				)
 			),
 		);

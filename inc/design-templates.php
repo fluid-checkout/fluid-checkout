@@ -429,7 +429,6 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 			'--fluidcheckout--color--text'              => '#f2f2f2',
 			'--fluidcheckout--color--text-light'        => '#c8c8c8',
 			'--fluidcheckout--color--link'              => '#9ec1ff',
-			'--fluidcheckout--field--text-color'        => '#f2f2f2',
 
 			'--fluidcheckout--color--success'           => '#00cc66',
 			'--fluidcheckout--color--error'             => '#ec5b5b',
@@ -438,6 +437,80 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 
 			'--fluidcheckout--shadow-color--darker'     => 'rgba( 255, 255, 255, .30 )',
 			'--fluidcheckout--shadow-color--dark'       => 'rgba( 255, 255, 255, .15 )',
+		);
+	}
+
+	/**
+	 * Check whether a hex color is light.
+	 *
+	 * Used when a theme keeps a light field background in the dark scheme, so field text can stay dark.
+	 * Non-hex values return false.
+	 *
+	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
+	 * @return  bool            True when the relative luminance is at least 0.6.
+	 *
+	 * @since   5.0.2
+	 */
+	public function is_light_color( $color ) {
+		$channels = $this->get_hex_color_channels( $color );
+
+		// Bail if the color is not a hex value
+		if ( empty( $channels ) ) { return false; }
+
+		$luminance = 0;
+		$weights = array( 0.2126, 0.7152, 0.0722 );
+
+		// Add each channel's relative luminance
+		foreach ( $channels as $index => $channel ) {
+			$srgb = $channel / 255;
+			$linear = ( $srgb <= 0.04045 ) ? ( $srgb / 12.92 ) : pow( ( $srgb + 0.055 ) / 1.055, 2.4 );
+			$luminance += $weights[ $index ] * $linear;
+		}
+
+		return $luminance >= 0.6;
+	}
+
+	/**
+	 * Get a field text color that stays readable on a hex field background.
+	 *
+	 * @param   string  $background_color  Field background. Non-hex values return an empty string.
+	 * @return  string                     `#1e212b` on a light background, `#f2f2f2` on a dark one, or empty.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_field_text_color_for_background( $background_color ) {
+		// Bail if the background is not a hex color we can measure
+		if ( empty( $this->get_hex_color_channels( $background_color ) ) ) { return ''; }
+
+		// Light field backgrounds need dark text. Dark ones need light text.
+		if ( $this->is_light_color( $background_color ) ) { return '#1e212b'; }
+
+		return '#f2f2f2';
+	}
+
+	/**
+	 * Split a hex color into RGB channels.
+	 *
+	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
+	 * @return  array           Three channel values, or an empty array when the color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_hex_color_channels( $color ) {
+		$color = strtolower( trim( (string) $color ) );
+
+		// Expand a 3 digit hex color
+		if ( preg_match( '/^#([0-9a-f]{3})$/', $color, $matches ) ) {
+			$color = '#' . $matches[1][0] . $matches[1][0] . $matches[1][1] . $matches[1][1] . $matches[1][2] . $matches[1][2];
+		}
+
+		// Bail if the color is not a 6 digit hex value
+		if ( ! preg_match( '/^#([0-9a-f]{6})$/', $color, $matches ) ) { return array(); }
+
+		return array(
+			hexdec( substr( $matches[1], 0, 2 ) ),
+			hexdec( substr( $matches[1], 2, 2 ) ),
+			hexdec( substr( $matches[1], 4, 2 ) ),
 		);
 	}
 

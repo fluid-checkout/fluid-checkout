@@ -13,7 +13,7 @@ class FluidCheckout_DesignTemplatesDarkMode_Test extends TestCase {
 	 *
 	 * @return  float
 	 */
-	private function channel_luminance( $channel ) {
+	public function channel_luminance( $channel ) {
 		$srgb = $channel / 255;
 
 		if ( $srgb <= 0.04045 ) {
@@ -31,7 +31,7 @@ class FluidCheckout_DesignTemplatesDarkMode_Test extends TestCase {
 	 *
 	 * @return  float
 	 */
-	private function contrast_ratio( $foreground, $background ) {
+	public function contrast_ratio( $foreground, $background ) {
 		$colors = array();
 
 		foreach ( array( $foreground, $background ) as $index => $hex ) {
@@ -61,6 +61,23 @@ class FluidCheckout_DesignTemplatesDarkMode_Test extends TestCase {
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--text-light'], $payment ) );
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--link'], $black ) );
 		$this->assertGreaterThanOrEqual( 4.5, $this->contrast_ratio( $variables['--fluidcheckout--color--link'], $payment ) );
-		$this->assertSame( '#f2f2f2', $variables['--fluidcheckout--field--text-color'] );
+		$this->assertArrayNotHasKey( '--fluidcheckout--field--text-color', $variables );
+	}
+
+	/**
+	 * Test: light hex colors are detected, and other values are not treated as light.
+	 */
+	public function test_is_light_color() {
+		$sut = FluidCheckout_DesignTemplates::instance();
+
+		$this->assertTrue( $sut->is_light_color( '#ffffff' ) );
+		$this->assertTrue( $sut->is_light_color( '#fafafa' ) );
+		$this->assertTrue( $sut->is_light_color( '#fff' ) );
+		$this->assertFalse( $sut->is_light_color( '#1e212b' ) );
+		$this->assertFalse( $sut->is_light_color( '#000' ) );
+		$this->assertFalse( $sut->is_light_color( 'var(--the7-input-bg-color)' ) );
+		$this->assertSame( '#1e212b', $sut->get_field_text_color_for_background( '#fafafa' ) );
+		$this->assertSame( '#f2f2f2', $sut->get_field_text_color_for_background( '#111111' ) );
+		$this->assertSame( '', $sut->get_field_text_color_for_background( 'var(--color-content-bg-alt)' ) );
 	}
 }

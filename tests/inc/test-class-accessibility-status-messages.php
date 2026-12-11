@@ -13,7 +13,7 @@ class FluidCheckout_AccessibilityStatusMessages_Test extends TestCase {
 	 *
 	 * @return  string
 	 */
-	private function capture( $callback ) {
+	public function capture( $callback ) {
 		ob_start();
 		call_user_func( $callback );
 

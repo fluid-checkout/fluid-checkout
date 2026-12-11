@@ -33,8 +33,3 @@ body.has-fluid-checkout .fc-wrapper .payment_box :is( p, li, label ) {
 body.has-fluid-checkout .fc-wrapper .payment_box a:not( .button ):not( .wp-element-button ) {
 	color: var( --fluidcheckout--color--link ) !important; // Needed to override theme link colors on the dark payment box. Ignored in the light scheme because the variable is unset.
 }
-
-body.has-fluid-checkout .fc-wrapper .fc-field-group :is( textarea, select, input[type="email"], input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="url"], input[type="search"] ),
-body.has-fluid-checkout .fc-wrapper .payment_box :is( textarea, select, input[type="email"], input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="url"], input[type="search"] ) {
-	color: var( --fluidcheckout--color--text ) !important; // Needed to override theme field text on backgrounds that turn black in the dark scheme. Ignored in the light scheme because the variable is unset.
-}

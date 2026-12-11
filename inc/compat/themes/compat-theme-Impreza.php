@@ -210,6 +210,7 @@ class FluidCheckout_ThemeCompat_Impreza extends FluidCheckout {
 				'--fluidcheckout--field--padding-left' => '12.8px',
 				'--fluidcheckout--field--border-width' => '0px',
 				'--fluidcheckout--field--background-color' => 'var(--color-content-bg-alt)',
+				'--fluidcheckout--field--text-color' => 'var(--color-content-text, #333)',
 			),
 		);
 
