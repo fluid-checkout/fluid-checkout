@@ -74,6 +74,10 @@
 		"js-src/compat/themes/flatsome/float-labels.js": "inc/extensions/flatsome-wc-cart/inc/float-labels.js",
 		"js-src/compat/themes/fennik/lazy-load.js": "assets/js/lazy-load.js"
 	},
+	"replacement_update_instructions": {
+		"templates/fc/checkout-steps/checkout/place-order.php": "Three-way merge against the form-row place-order section in plugins/woocommerce/templates/checkout/payment.php. Keep // CHANGE: fc_checkout_place_order_terms and function_exists guards for wc_wp_theme_get_element_class_name where still needed.",
+		"js-src/compat/plugins/klarna-payments-for-woocommerce/klarna-payments.js": "Three-way merge against assets/js/klarna-payments.js from the plugin version pinned in replacements.json. Keep // CHANGE: submit_button_selectors fallback for Fluid Checkout place order buttons. Do not restore pre-load initKlarnaCredit() calls removed in upstream 4.14.x; init runs inside load() when the SDK is available."
+	},
 	"resolve_their_path_wordpress_org_svn": true,
 	"their_path_url_by_category": {},
 	"woocommerce_js_entries": [

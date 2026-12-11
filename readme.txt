@@ -414,6 +414,7 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 * Added: Compatibility with plugin Helcim Commerce for WooCommerce.
 * Added: Compatibility with plugin GLS for WooCommerce (by GLS).
 * Improved: Compatibility with WooCommerce 11.4.
+* Improved: Compatibility with plugin Klarna Payments for WooCommerce 4.14.
 * Improved: PHPUnit uses a shared WordPress test install via componentsCache in gulp-settings.local.json. npm test prints the installed WordPress version after the results.
 * Improved: Turn off the highlighted background for billing and shipping address sections by default.
 * Fixed: Compatibility with theme Woodmart. Prevent the sticky order summary from briefly sitting under the theme header while scrolling when the site header is shown at checkout.
