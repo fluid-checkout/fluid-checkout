@@ -170,12 +170,6 @@ class FluidCheckout_ThemeCompat_Enfold extends FluidCheckout {
 			$font_color = $options['colorset-main_color-meta'];
 		}
 
-		// The field background is printed on :root, so it stays when the dark scheme is on.
-		// A light background with light text would disappear. Keep the theme color when it is already dark.
-		if ( FluidCheckout_DesignTemplates::instance()->is_light_color( $background_color ) && FluidCheckout_DesignTemplates::instance()->is_light_color( $font_color ) ) {
-			$font_color = '#1e212b';
-		}
-
 		// Add CSS variables
 		$new_css_variables = array(
 			':root' => array(

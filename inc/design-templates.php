@@ -443,7 +443,6 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	/**
 	 * Check whether a hex color is light.
 	 *
-	 * Used when a theme keeps a light field background in the dark scheme, so field text can stay dark.
 	 * Non-hex values return false.
 	 *
 	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
@@ -452,10 +451,27 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 	 * @since   5.0.2
 	 */
 	public function is_light_color( $color ) {
+		$luminance = $this->get_relative_luminance( $color );
+
+		// Bail if the color is not a hex value
+		if ( null === $luminance ) { return false; }
+
+		return $luminance >= 0.6;
+	}
+
+	/**
+	 * Get the relative luminance of a hex color.
+	 *
+	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
+	 * @return  float|null      Luminance from 0 to 1, or null when the color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_relative_luminance( $color ) {
 		$channels = $this->get_hex_color_channels( $color );
 
 		// Bail if the color is not a hex value
-		if ( empty( $channels ) ) { return false; }
+		if ( empty( $channels ) ) { return null; }
 
 		$luminance = 0;
 		$weights = array( 0.2126, 0.7152, 0.0722 );
@@ -467,25 +483,55 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 			$luminance += $weights[ $index ] * $linear;
 		}
 
-		return $luminance >= 0.6;
+		return $luminance;
+	}
+
+	/**
+	 * Get the contrast ratio between two hex colors.
+	 *
+	 * @param   string  $foreground  Foreground hex color.
+	 * @param   string  $background  Background hex color.
+	 * @return  float                Contrast ratio, or 0 when either color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_color_contrast_ratio( $foreground, $background ) {
+		$foreground_luminance = $this->get_relative_luminance( $foreground );
+		$background_luminance = $this->get_relative_luminance( $background );
+
+		// Bail if either color is not a hex value
+		if ( null === $foreground_luminance || null === $background_luminance ) { return 0; }
+
+		$lighter = max( $foreground_luminance, $background_luminance );
+		$darker = min( $foreground_luminance, $background_luminance );
+
+		return ( $lighter + 0.05 ) / ( $darker + 0.05 );
 	}
 
 	/**
 	 * Get a field text color that stays readable on a hex field background.
 	 *
-	 * @param   string  $background_color  Field background. Non-hex values return an empty string.
-	 * @return  string                     `#1e212b` on a light background, `#f2f2f2` on a dark one, or empty.
+	 * Returns whichever of `#1e212b` and `#f2f2f2` has the higher contrast. Non-hex values return an empty string.
+	 *
+	 * @param   string  $background_color  Field background.
+	 * @return  string                     `#1e212b`, `#f2f2f2`, or an empty string.
 	 *
 	 * @since   5.0.2
 	 */
 	public function get_field_text_color_for_background( $background_color ) {
+		$dark_text = '#1e212b';
+		$light_text = '#f2f2f2';
+
 		// Bail if the background is not a hex color we can measure
 		if ( empty( $this->get_hex_color_channels( $background_color ) ) ) { return ''; }
 
-		// Light field backgrounds need dark text. Dark ones need light text.
-		if ( $this->is_light_color( $background_color ) ) { return '#1e212b'; }
+		$dark_contrast = $this->get_color_contrast_ratio( $dark_text, $background_color );
+		$light_contrast = $this->get_color_contrast_ratio( $light_text, $background_color );
 
-		return '#f2f2f2';
+		// Prefer the darker text when the ratios match
+		if ( $dark_contrast >= $light_contrast ) { return $dark_text; }
+
+		return $light_text;
 	}
 
 	/**
