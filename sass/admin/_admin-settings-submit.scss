@@ -41,6 +41,11 @@
 	pointer-events: auto;
 }
 
+html:has( body.fc-settings-page ),
+body.fc-settings-page {
+	scroll-padding-bottom: var( --fc-settings-actions-block-size, calc( 61px + 16px ) );
+}
+
 .rtl .fc-settings-actions {
 	@media ( min-width: $fc-settings-nav-compact-breakpoint + 1px ) {
 		border-left: none;

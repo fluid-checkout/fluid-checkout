@@ -55,6 +55,8 @@
 		movedMessageUndoSelector:              '[data-fc-settings-moved-message-undo]',
 		isBusyClass:                           'is-busy',
 		isPinnedClass:                         'is-pinned',
+		actionsOffsetProperty:                 '--fc-settings-actions-block-size',
+		actionsOffsetGap:                      16,
 		noticeVisibleClass:                    'is-visible',
 		noticeHidingClass:                     'is-hiding',
 
@@ -659,6 +661,7 @@
 		actions.style.width = Math.round( rect.width ) + 'px';
 		actions.style.right = 'auto';
 		actions.classList.add( _settings.isPinnedClass );
+		document.documentElement.style.setProperty( _settings.actionsOffsetProperty, ( actions.offsetHeight + _settings.actionsOffsetGap ) + 'px' );
 	};
 
 	/**

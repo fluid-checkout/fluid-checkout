@@ -16,6 +16,14 @@
 	min-height: $fc-settings-input-height;
 }
 
+// `#00aadc` (the shared admin focus token) is 2.7:1 on white. `#2271b1` is 5.2:1.
+// Width and offset match the admin focus ring.
+.fc-settings-wrap .ts-wrapper.focus .ts-control,
+.fc-settings-wrap .ts-control:focus-within {
+	outline: $fc-settings-focus-outline-width solid #2271b1 !important; // Needed to override Tom Select and WP admin focus styles
+	outline-offset: $fc-settings-focus-outline-offset !important; // Needed to override Tom Select and WP admin focus styles
+}
+
 
 
 
