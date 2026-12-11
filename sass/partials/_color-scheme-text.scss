@@ -23,25 +23,87 @@ body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper )
 	color: var( --fluidcheckout--color--link ) !important; // Needed to override theme link colors on the dark background
 }
 
-// WooCommerce notices keep a light background (#f6f5f8) and #515151 text. Light text on that background is about 1:1.
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ),
-body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ),
-body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) {
+// WooCommerce notices keep a light background. Classic notices use #f6f5f8. Block themes use
+// .wc-block-components-notice-banner (#fff, or #fff0f0 for errors). Light text on those is about 1:1.
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ) {
 	background-color: var( --fluidcheckout--color--lighter-grey ) !important; // Needed to override the WooCommerce notice background
 	color: var( --fluidcheckout--color--text ) !important; // Needed to override the WooCommerce notice text color
 }
 
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( .wc-block-components-notice-banner__content, .wc-block-components-notice-banner__summary, p, ul, li ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( .wc-block-components-notice-banner__content, .wc-block-components-notice-banner__summary, p, ul, li ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( .wc-block-components-notice-banner__content, .wc-block-components-notice-banner__summary, p, ul, li ) {
+	color: var( --fluidcheckout--color--text ) !important; // Needed to override the block notice text color
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( a:not( .button ):not( .wp-element-button ):not( .wc-block-components-button ), .wc-forward ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( a:not( .button ):not( .wp-element-button ):not( .wc-block-components-button ), .wc-forward ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner :is( a:not( .button ):not( .wp-element-button ):not( .wc-block-components-button ), .wc-forward ) {
+	color: var( --fluidcheckout--color--link ) !important; // Needed to override the block notice link color
+	opacity: 1; // .wc-forward is 0.7, which drops the link to 4.74:1
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button {
+	color: var( --fluidcheckout--color--text ) !important; // Needed to override the dismiss control color #2f2f2f
+	opacity: 1;
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button svg,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button svg,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button svg {
+	fill: currentColor;
+}
+
 // The default error border and icon (#b81c23) are 2.26:1 on that background. Message and info accents already clear 3:1.
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) .woocommerce-error,
-body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) .woocommerce-error,
-body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) .woocommerce-error {
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error {
 	border-top-color: var( --fluidcheckout--color--error );
 }
 
-body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) .woocommerce-error::before,
-body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) .woocommerce-error::before,
-body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) .woocommerce-error::before {
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error::before,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error::before,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .woocommerce-error::before {
 	color: var( --fluidcheckout--color--error ) !important; // Needed to override the WooCommerce notice icon color
+}
+
+// Block error border and icon circle (#cc1818) are 2.60:1. A banner with no status class uses #2f2f2f (1.10:1).
+// Success (#4ab866, 5.84:1), info (#007cba, 3.22:1) and warning (#f0b849, 8.17:1) borders already clear 3:1.
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error {
+	border-color: var( --fluidcheckout--color--error );
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error > svg,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error > svg,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner.is-error > svg {
+	background-color: var( --fluidcheckout--color--error );
+	fill: #1e212b; // White is 2.78:1 on the error circle. This glyph is 5.79:1
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ) {
+	border-color: var( --fluidcheckout--color--dark-grey ); // #d8d8d8, 10.32:1 on the notice background
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ) > svg,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ) > svg,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:not( .is-error ):not( .is-success ):not( .is-info ):not( .is-warning ) > svg {
+	background-color: var( --fluidcheckout--color--dark-grey );
+	fill: #1e212b; // White is 1.43:1 on that circle
+}
+
+// White glyphs on the success and warning circles are 2.52:1 and 1.80:1. Info stays white (4.57:1 on #007cba).
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:is( .is-success, .is-warning ) > svg,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:is( .is-success, .is-warning ) > svg,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner:is( .is-success, .is-warning ) > svg {
+	fill: #1e212b; // 6.38:1 on the success circle, 8.91:1 on the warning circle
 }
 
 body.has-fc-dark-mode.has-fluid-checkout .fc-wrapper .payment_box,
