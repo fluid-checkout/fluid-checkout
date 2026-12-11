@@ -23,6 +23,27 @@ body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper )
 	color: var( --fluidcheckout--color--link ) !important; // Needed to override theme link colors on the dark background
 }
 
+// WooCommerce notices keep a light background (#f6f5f8) and #515151 text. Light text on that background is about 1:1.
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) {
+	background-color: var( --fluidcheckout--color--lighter-grey ) !important; // Needed to override the WooCommerce notice background
+	color: var( --fluidcheckout--color--text ) !important; // Needed to override the WooCommerce notice text color
+}
+
+// The default error border and icon (#b81c23) are 2.26:1 on that background. Message and info accents already clear 3:1.
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) .woocommerce-error,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) .woocommerce-error,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) .woocommerce-error {
+	border-top-color: var( --fluidcheckout--color--error );
+}
+
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form ) .woocommerce-error::before,
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review ) .woocommerce-error::before,
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper ) .woocommerce-error::before {
+	color: var( --fluidcheckout--color--error ) !important; // Needed to override the WooCommerce notice icon color
+}
+
 body.has-fc-dark-mode.has-fluid-checkout .fc-wrapper .payment_box,
 body.has-fc-dark-mode.has-fluid-checkout .fc-wrapper .payment_box :is( p, li, label ) {
 	color: var( --fluidcheckout--color--text ) !important; // Needed to override theme text on the dark payment box
