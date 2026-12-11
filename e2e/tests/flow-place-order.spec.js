@@ -1,6 +1,7 @@
 /**
- * Lite checkout walkthrough.
+ * flow-place-order — Lite checkout smoke (default theme).
  * One order: Northveld Mug, Direct bank transfer, then the order received page.
+ * Runs in the default Playwright `e2e` project (see e2e/playwright.projects.js).
  */
 
 const { test, expect } = require( '@playwright/test' );

@@ -5,7 +5,7 @@
   "main": "fluid-checkout.php",
   "scripts": {
     "preversion": "git pull",
-    "version": "gulp clean-css clean-js && gulp update-ver-release && npm test && gulp translate && gulp build-prod && git add -A",
+    "version": "gulp clean-css clean-js && gulp update-ver-release && npm test && npm run test:e2e -- --project=e2e && gulp translate && gulp build-prod && git add -A",
     "postversion": "git push && git push --tags && gulp copy-plugin-files && gulp pack-plugin-zip",
     "start": "wp-scripts start --webpack-src-dir=blocks",
     "build": "wp-scripts build --webpack-src-dir=blocks",
@@ -13,6 +13,8 @@
     "install-composer-dependencies": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; bash bin/install-composer-dependencies.sh'",
     "test": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; COMPOSER=composer.dev.json composer test'",
     "test:filter": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; source \"$PLUGIN_DIR/env.local.sh\"; cd \"$PLUGIN_DIR\"; ./vendor-dev/bin/phpunit --configuration ./phpunit.xml.dist --filter \"$1\"' --",
+    "test:e2e": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; cd \"$PLUGIN_DIR/e2e\"; if [ ! -d node_modules/@playwright/test ]; then npm install --no-audit --no-fund; fi; npx playwright test \"$@\"' --",
+    "test:e2e:show-report": "bash -lc 'PLUGIN_DIR=\"$(pwd)\"; cd \"$PLUGIN_DIR/e2e\"; if [ ! -d node_modules/@playwright/test ]; then npm install --no-audit --no-fund; fi; npx playwright show-report \"$@\"' --",
     "sync:shared": "node fluid-checkout-standards/scripts/sync-shared-files.js",
     "plugins:cache": "node fluid-checkout-standards/scripts/plugins-cache.js",
     "themes:cache": "node fluid-checkout-standards/scripts/themes-cache.js",

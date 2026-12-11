@@ -115,9 +115,20 @@ cd e2e/docker
 ./scripts/run-tests.sh
 ```
 
-`build-plugins.sh` links this checkout when `plugins-src/fluid-checkout` is missing, then builds Lite. Run it before `scripts/up.sh`. `up.sh` downloads WooCommerce into `plugins-cache`, starts WordPress, activates Lite, and seeds the store. When Docker cannot see this filesystem, `up.sh` copies the built tree into the site volumes. After a later rebuild, run `scripts/sync-plugins.sh --no-cache`. Set `E2E_BIND_MOUNTS=1` on a host where bind mounts work. That skips the copy.
+`build-plugins.sh` links this checkout when `plugins-src/fluid-checkout` is missing, then builds Lite. Run it before `scripts/up.sh`. By default `plugins-src` and `plugins-cache` live under `wp-content/e2e-fc/` (outside this repository). Override with `PLUGINS_SRC`, `PLUGINS_CACHE_DIR`, or `E2E_WORKSPACE`. `up.sh` links WooCommerce into `plugins-cache` (default `WC_VERSION=stable` in `e2e/docker/.env`; explicit `9.8.0` or prerelease tags supported), starts WordPress, activates Lite, and seeds the store. When Docker cannot see this filesystem, `up.sh` copies the built tree into the site volumes. After a later rebuild, run `scripts/sync-plugins.sh --no-cache`. Set `E2E_BIND_MOUNTS=1` on a host where bind mounts work. That skips the copy.
 
-GitHub Actions (`.github/workflows/e2e.yml`) runs the same stack nightly on `release/next-PATCH`, and on demand before a release (`workflow_dispatch` on the release branch). A pull request that changes `e2e/` or this workflow runs it against that pull request's head commit. It builds the ref under test. It does not check out PRO.
+GitHub Actions Playwright workflow is **disabled** for now. A backup lives at `e2e/github-workflow-e2e.yml.backup` (restore to `.github/workflows/e2e.yml` to re-enable). Local runs use `npm run test:e2e` and the Docker steps above. Smoke project: `flow-place-order.spec.js` (see `e2e/playwright.projects.js`).
+
+**Playwright from the plugin root:** `npm run test:e2e` (pass flags after `--`). Open the HTML report with `npm run test:e2e:show-report`. The `npm version` release script runs `npm run test:e2e -- --project=e2e` after PHPUnit; keep the Docker e2e stack up (`WP_URL` default `http://localhost:8890`).
+
+**Spec prefixes** (`fc-e2e-temp.mdc`): all suite files use `feature-`, `flow-`, `compat-plugin-`, or `compat-theme-`; infra uses `e2e-`. Default **`e2e`** project: `e2e/playwright.projects.js` (`flow-place-order.spec.js` in CI). `flow-checkout` is per-theme regression (separate project).
+
+- Theme matrix: `npm run test:e2e -- flow-checkout --project=flow-checkout`
+- One theme: `E2E_THEME=storefront npm run test:e2e -- flow-checkout --project=flow-checkout`
+- Pinned theme: `E2E_THEME=storefront@4.6.0` or `E2E_THEMES=shoptimizer@3.9.0`
+- Pinned WooCommerce for a run: `E2E_WC_VERSION=9.8.0 npm run test:e2e -- …`
+- Compat plugin versions: `E2E_PLUGINS=woocommerce-germanized@3.16.0` (see `fc-e2e-temp.mdc`)
+- Output: `e2e/temp/flow-checkout/<theme>/run-log.md`
 
 When `fluid-checkout-standards` is a sibling, `scripts/plugins-cache.sh` uses its plugins-cache CLI. Without that checkout, the script downloads the pinned WooCommerce zip into the same `plugins-cache/{slug}/{version}` layout. A WooCommerce beta or release candidate comes from the public GitHub release. Do not commit `.env` or a token.
 

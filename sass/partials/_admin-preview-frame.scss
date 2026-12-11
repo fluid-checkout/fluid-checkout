@@ -14,6 +14,13 @@ body.fc-admin-preview--hide-header-footer :is( header, footer, nav, [role="banne
 
 
 
+// Side cart settings preview: backdrop and close must not dismiss the drawer while styling it live
+body.fc-admin-preview--side-cart-canvas .fc-side-cart__backdrop,
+body.fc-admin-preview--side-cart-canvas .fc-side-cart__close {
+	cursor: default;
+	pointer-events: none;
+}
+
 body.fc-admin-preview .fc-place-order__custom-buttons,
 body.fc-admin-preview .fc-express-checkout,
 body.fc-admin-preview .add_to_cart_button,

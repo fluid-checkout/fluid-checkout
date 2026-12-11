@@ -584,6 +584,19 @@
 	};
 
 	/**
+	 * Keep the side cart drawer open on the side cart settings preview canvas.
+	 */
+	var maybeKeepSideCartOpenForAdminPreview = function() {
+		// Bail if the page is not the side cart preview canvas
+		if ( ! document.body.classList.contains( 'fc-admin-preview--side-cart-canvas' ) ) { return; }
+
+		// Bail if the side cart script is not available yet
+		if ( 'undefined' === typeof SideCart || 'function' !== typeof SideCart.open ) { return; }
+
+		SideCart.open();
+	};
+
+	/**
 	 * Update the preview styles with the CSS variables of the color scheme, then the CSS variables set by the admin page, which override them.
 	 */
 	var updatePreviewStyles = function() {
@@ -604,6 +617,8 @@
 		// Add the CSS variables
 		addCssVariablesRules( styleElement.sheet, getColorSchemeCssVariables() );
 		addCssVariablesRules( styleElement.sheet, _cssVariables );
+
+		maybeKeepSideCartOpenForAdminPreview();
 	};
 
 	/**
@@ -1332,6 +1347,9 @@
 
 		// Let the admin page know the preview is ready
 		maybeSendReadyMessage();
+
+		// Open the side cart drawer after SideCart.init runs on window load
+		window.addEventListener( 'load', maybeKeepSideCartOpenForAdminPreview );
 
 		_hasInitialized = true;
 	};

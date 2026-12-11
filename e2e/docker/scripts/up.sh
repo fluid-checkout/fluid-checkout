@@ -7,8 +7,12 @@ cd "$(dirname "$0")/.."
 . scripts/lib.sh
 ./scripts/link-sources.sh
 
+WC_TARGET="${WC_VERSION:-stable}"
+WC_RESOLVED="$(./scripts/resolve-component-version.sh plugin woocommerce "$WC_TARGET")"
+echo "WooCommerce e2e version: ${WC_RESOLVED} (requested: ${WC_TARGET})"
+
 if [ ! -L "$PLUGINS_SRC/woocommerce" ] && [ ! -d "$PLUGINS_SRC/woocommerce" ]; then
-	./scripts/plugins-cache.sh switch woocommerce "$WC_VERSION"
+	./scripts/plugins-cache.sh switch woocommerce "$WC_RESOLVED"
 fi
 
 dc up -d
@@ -34,6 +38,7 @@ fi
 wp plugin activate woocommerce
 wp option update woocommerce_coming_soon no || true
 wp option update woocommerce_store_pages_only no || true
+wp plugin deactivate fluid-checkout-pro 2>/dev/null || true
 # The first activation right after a fresh WooCommerce activation can silently do nothing.
 wp plugin activate fluid-checkout || true
 wp plugin is-active fluid-checkout || {

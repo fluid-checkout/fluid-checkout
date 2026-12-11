@@ -59,9 +59,57 @@
 		couponAnimationProperty:               'background-color',
 		couponAnimationClass:                  'background-highlight-success',
 		couponAnimationName:                   'background-highlight-success',
+
+		// Optional. When set, coupon apply/remove refresh these events instead of the checkout defaults.
+		fragmentsUpdateEvent:                  '',
+		fragmentsReplacedEvent:                '',
 	}
 	var _restoreMessagesMatrix = [];
 	var _recentlyAddedCouponCodes = [];
+
+
+
+	/**
+	 * Trigger the fragments update event(s) for the current context.
+	 */
+	var triggerFragmentsUpdate = function() {
+		// Bail if jQuery is not available
+		if ( ! _hasJQuery ) { return; }
+
+		if ( _settings.fragmentsUpdateEvent ) {
+			$( document.body ).trigger( _settings.fragmentsUpdateEvent );
+			return;
+		}
+
+		$( document.body ).trigger( 'wc_fragment_refresh' );
+		$( document.body ).trigger( 'update_checkout', { update_shipping_method: false } );
+	};
+
+	/**
+	 * The event name(s) to listen for before fragments update.
+	 *
+	 * @return  string
+	 */
+	var getFragmentsBeforeUpdateEvents = function() {
+		if ( _settings.fragmentsUpdateEvent ) {
+			return _settings.fragmentsUpdateEvent;
+		}
+
+		return 'wc_fragment_refresh update_checkout';
+	};
+
+	/**
+	 * The event name(s) to listen for after fragments are replaced.
+	 *
+	 * @return  string
+	 */
+	var getFragmentsReplacedEvents = function() {
+		if ( _settings.fragmentsReplacedEvent ) {
+			return _settings.fragmentsReplacedEvent;
+		}
+
+		return 'wc_fragments_refreshed updated_checkout';
+	};
 
 
 
@@ -335,6 +383,17 @@
 	/**
 	 * Run processes after cart fragments are replaced on the page.
 	 */
+	var unblockCouponSectionsAfterFragmentsReplaced = function() {
+		var couponAddedSection = document.querySelector( _settings.couponAddedSectionSelector );
+
+		if ( couponAddedSection ) {
+			_publicMethods.unblockUI( couponAddedSection );
+		}
+	};
+
+	/**
+	 * Run processes after cart fragments are replaced on the page.
+	 */
 	var processAfterFragmentsReplaced = function() {
 		// Bail if using general notices section
 		if ( 'yes' === _settings.useGeneralNoticesSection ) { return; }
@@ -550,9 +609,8 @@
 						}
 					}
 
-					$( document.body ).trigger( 'wc_fragment_refresh' );
+					triggerFragmentsUpdate();
 					$( document.body ).trigger( 'applied_coupon_in_checkout', [ data.coupon_code ] );
-					$( document.body ).trigger( 'update_checkout', { update_shipping_method: false } );
 				}
 				// Maybe process error
 				else if ( response.result && 'error' === response.result ) {
@@ -631,9 +689,8 @@
 						showNotices( response.message, referenceElement );
 					}
 
-					$( document.body ).trigger( 'wc_fragment_refresh' );
+					triggerFragmentsUpdate();
 					$( document.body ).trigger( 'removed_coupon_in_checkout', [ data.coupon_code ] );
-					$( document.body ).trigger( 'update_checkout', { update_shipping_method: false } );
 				}
 				// Maybe process error
 				else if ( response.result && 'error' === response.result ) {
@@ -668,11 +725,12 @@
 		// Add jQuery event listeners
 		if ( _hasJQuery ) {
 			// Coupon code messages restore
-			$( document.body ).on( 'wc_fragment_refresh update_checkout', processBeforeFragmentsUpdate );
-			$( document.body ).on( 'wc_fragments_refreshed updated_checkout', processAfterFragmentsReplaced );
+			$( document.body ).on( getFragmentsBeforeUpdateEvents(), processBeforeFragmentsUpdate );
+			$( document.body ).on( getFragmentsReplacedEvents(), processAfterFragmentsReplaced );
+			$( document.body ).on( getFragmentsReplacedEvents(), unblockCouponSectionsAfterFragmentsReplaced );
 
 			// New coupon code animation
-			$( document.body ).on( 'wc_fragments_refreshed updated_checkout', maybeAddNewCouponCodeAnimation );
+			$( document.body ).on( getFragmentsReplacedEvents(), maybeAddNewCouponCodeAnimation );
 		}
 
 		// Add init class
