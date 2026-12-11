@@ -1,3 +1,5 @@
+@use "abstract" as *;
+
 // ------------------------------------
 // DARK SCHEME TEXT
 // ------------------------------------
@@ -62,7 +64,7 @@ body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, 
 	text-decoration: underline !important; // Needed to override theme and WooCommerce styles that remove the underline on hover
 }
 
-// On a block theme this button is transparent with #111 text (1.28:1 on the dark notice). Classic themes keep the button fill.
+// On a block theme this button is transparent with #111 text (1.28:1 on the dark notice). Classic themes keep their own button colors.
 body.has-fc-dark-mode.has-fluid-checkout.woocommerce-uses-block-theme :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) a.button.wc-forward,
 body.has-fc-dark-mode.has-fluid-checkout.woocommerce-uses-block-theme :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) a.button.wc-forward:is( :hover, :focus, :focus-visible, :active ),
 body.has-fc-dark-mode.woocommerce-cart.woocommerce-uses-block-theme :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) a.button.wc-forward,
@@ -71,6 +73,14 @@ body.has-fc-dark-mode.woocommerce-order-received.woocommerce-uses-block-theme :i
 body.has-fc-dark-mode.woocommerce-order-received.woocommerce-uses-block-theme :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info ) a.button.wc-forward:is( :hover, :focus, :focus-visible, :active ) {
 	color: var( --fluidcheckout--color--link, #9ec1ff ) !important; // Needed to override the block theme button text color
 	text-decoration: underline;
+}
+
+// The theme focus outline (#101010) is 1.29:1 on the dark notice. $focus-outline-link uses the dark-scheme grey (#d8d8d8, 10.32:1).
+body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ) :is( a, .fc-coupon-code-message-dismiss ):is( :focus, :focus-visible ),
+body.has-fc-dark-mode.woocommerce-cart :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ) :is( a, .fc-coupon-code-message-dismiss ):is( :focus, :focus-visible ),
+body.has-fc-dark-mode.woocommerce-order-received :is( .fc-content, .fc-wrapper, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) :is( .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner ) :is( a, .fc-coupon-code-message-dismiss ):is( :focus, :focus-visible ) {
+	outline: $focus-outline-link !important; // Needed to override the theme focus outline
+	outline-offset: $focus-outline-offset-link !important; // Needed to override the theme focus outline
 }
 
 body.has-fc-dark-mode.has-fluid-checkout :is( .fc-content, .fc-wrapper, .fc-checkout-order-review, .fc-sidebar, .fc-login-form, .wc-block-store-notices, .wc-block-components-notice-snackbar-list ) .wc-block-components-notice-banner > .wc-block-components-button,
