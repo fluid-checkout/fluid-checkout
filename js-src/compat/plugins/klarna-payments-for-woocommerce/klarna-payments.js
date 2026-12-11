@@ -57,6 +57,7 @@ jQuery( function ( $ ) {
 					klarna_payments.checkout_values[ fieldName ] = fieldValue
 				} )
 				if ( klarna_payments.isKlarnaPaymentsSelected() ) {
+					// CHANGE: Initialize Klarna Payments before loading the widget.
 					klarna_payments.initKlarnaCredit()
 					klarna_payments.load().then( klarna_payments.loadHandler )
 				}
@@ -80,6 +81,7 @@ jQuery( function ( $ ) {
 				if (klarna_payments.isKlarnaPaymentsSelected()) {
 					data = data || { fragments: null }
 
+					// CHANGE: Initialize Klarna Payments before loading the widget.
 					klarna_payments.initKlarnaCredit()
 					klarna_payments.load( data.fragments ).then( klarna_payments.loadHandler )
 				}
@@ -102,6 +104,7 @@ jQuery( function ( $ ) {
 					if ( klarna_payments.isKlarnaPaymentsSelected() ) {
 						//$('#place_order').attr('disabled', true);
 						if ( $( this ).val().length > 4 ) {
+							// CHANGE: Initialize Klarna Payments before loading the widget.
 							klarna_payments.initKlarnaCredit()
 							klarna_payments.load().then( klarna_payments.loadHandler )
 						}
@@ -119,6 +122,7 @@ jQuery( function ( $ ) {
 					if ( klarna_payments.isKlarnaPaymentsSelected() ) {
 						//$('#place_order').attr('disabled', true);
 						if ( ! $( this ).parent().hasClass( "woocommerce-invalid" ) ) {
+							// CHANGE: Initialize Klarna Payments before loading the widget.
 							klarna_payments.initKlarnaCredit()
 							klarna_payments.load().then( klarna_payments.loadHandler )
 						}
@@ -134,6 +138,7 @@ jQuery( function ( $ ) {
 				"#billing_company",
 				klarna_payments.debounce_changes( function () {
 					if ( klarna_payments.isKlarnaPaymentsSelected() ) {
+						// CHANGE: Initialize Klarna Payments before loading the widget.
 						klarna_payments.initKlarnaCredit()
 						klarna_payments.load().then( klarna_payments.loadHandler )
 					}
@@ -146,6 +151,7 @@ jQuery( function ( $ ) {
 			$( "body" ).on( "change", 'input[name="payment_method"]', function () {
 				// If Klarna Payments is selected and iframe is not loaded yet, disable the form. Also collapse any unselected Klarna Payments gateways.
 				if ( klarna_payments.isKlarnaPaymentsSelected() ) {
+					// CHANGE: Initialize Klarna Payments before loading the widget.
 					klarna_payments.initKlarnaCredit()
 					klarna_payments.load().then( klarna_payments.loadHandler )
 					klarna_payments.collapseGateways()
@@ -405,9 +411,13 @@ jQuery( function ( $ ) {
 		},
 
 		initKlarnaCredit: function ( client_token ) {
+			if ( ! window.Klarna || ! window.Klarna.Payments ) {
+				return
+			}
+
 			var client_token = klarna_payments.getClientToken()
 			window.klarnaInitData = { client_token: client_token }
-			Klarna.Payments.init( klarnaInitData )
+			window.Klarna.Payments.init( klarnaInitData )
 		},
 
 		printErrorMessage: function ( message ) {
