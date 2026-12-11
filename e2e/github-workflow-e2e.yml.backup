@@ -1,3 +1,6 @@
+# Backup of .github/workflows/e2e.yml (disabled — GitHub Actions does not load this path).
+# To re-enable: copy to .github/workflows/e2e.yml in the plugin repository root.
+#
 # Lite Playwright end-to-end tests.
 #
 # Nightly on release/next-PATCH, and on demand before a release (workflow_dispatch
@@ -6,8 +9,7 @@
 # There is no pre-made zip, and this workflow does not check out Fluid Checkout PRO.
 #
 # A PRO run checks out this repo as the sibling folder and builds Lite first.
-# See fluid-checkout-pro .github/workflows/e2e.yml for that checkout order:
-# the same branch name, then release/next-PATCH, then main.
+# See fluid-checkout-pro e2e/github-workflow-e2e.yml.backup for PRO.
 
 name: Playwright end-to-end
 

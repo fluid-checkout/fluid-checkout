@@ -117,7 +117,7 @@ cd e2e/docker
 
 `build-plugins.sh` links this checkout when `plugins-src/fluid-checkout` is missing, then builds Lite. Run it before `scripts/up.sh`. By default `plugins-src` and `plugins-cache` live under `wp-content/e2e-fc/` (outside this repository). Override with `PLUGINS_SRC`, `PLUGINS_CACHE_DIR`, or `E2E_WORKSPACE`. `up.sh` links WooCommerce into `plugins-cache` (default `WC_VERSION=stable` in `e2e/docker/.env`; explicit `9.8.0` or prerelease tags supported), starts WordPress, activates Lite, and seeds the store. When Docker cannot see this filesystem, `up.sh` copies the built tree into the site volumes. After a later rebuild, run `scripts/sync-plugins.sh --no-cache`. Set `E2E_BIND_MOUNTS=1` on a host where bind mounts work. That skips the copy.
 
-GitHub Actions (`.github/workflows/e2e.yml`) runs the same stack nightly on `release/next-PATCH`, and on demand before a release (`workflow_dispatch` on the release branch). A pull request that changes `e2e/` or this workflow runs it against that pull request's head commit. It builds the ref under test. It does not check out PRO. CI runs `npx playwright test --project=e2e` (`flow-place-order.spec.js`; see `e2e/playwright.projects.js`).
+GitHub Actions Playwright workflow is **disabled** for now. A backup lives at `e2e/github-workflow-e2e.yml.backup` (restore to `.github/workflows/e2e.yml` to re-enable). Local runs use `npm run test:e2e` and the Docker steps above. Smoke project: `flow-place-order.spec.js` (see `e2e/playwright.projects.js`).
 
 **Playwright from the plugin root:** `npm run test:e2e` (pass flags after `--`). Open the HTML report with `npm run test:e2e:show-report`.
 
