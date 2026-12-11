@@ -195,6 +195,7 @@ jQuery( function ( $ ) {
 		updateTimer: false,
 		dirtyInput: false,
 		selectedPaymentMethod: false,
+		// CHANGE: Track when the payment method radio must stay visible after server-side preselection is "none"
 		keepPaymentMethodRadioVisible: false,
 		xhr: false,
 		// CHANGE: Add variable for the address field values sent with the last checkout update
@@ -573,6 +574,7 @@ jQuery( function ( $ ) {
 				'input[name="payment_method"]'
 			);
 
+			// CHANGE: Honor server-side "no preselected payment method" and keep the radio visible when needed
 			// The server leaves the list without a selection on purpose when a
 			// woocommerce_default_payment_method callback returns nothing.
 			var serverSelectedNone =
@@ -603,13 +605,14 @@ jQuery( function ( $ ) {
 				);
 			}
 
-			// If there are none selected, select the first, unless the server selected none.
+			// CHANGE: If there are none selected, select the first, unless the server selected none.
 			if (
 				0 === $payment_methods.filter( ':checked' ).length &&
 				! serverSelectedNone
 			) {
 				$payment_methods.eq( 0 ).prop( 'checked', true );
 			}
+			// CHANGE: END - Honor server-side "no preselected payment method" and keep the radio visible when needed
 
 			// Get name of new selected method.
 			var checkedPaymentMethod = $payment_methods

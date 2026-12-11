@@ -293,8 +293,8 @@ function focus_populate_live_region() {
  * Refresh the sorted by live region.
  *
  * Skips when the Interactivity API product filters are present on the page,
- * as those manage the result count updates themselves. Also skips the Product
- * Results Count block, which announces the count itself; rewriting its HTML
+ * as those manage the result count updates themselves.
+ * CHANGE: Also skips the Product Results Count block, which announces the count itself; rewriting its HTML
  * would detach the text that client-side navigation updates.
  */
 function refresh_sorted_by_live_region() {
@@ -305,14 +305,16 @@ function refresh_sorted_by_live_region() {
 		'[data-wp-interactive="woocommerce/product-filters"]'
 	);
 
+	// CHANGE: Skip interactivity filters and the Product Results Count block (client-side count updates)
 	if (
 		! sorted_by_live_region ||
 		! window.location.search ||
-		hasInteractivityFilters ||
+		hasInteractivityFilters || // CHANGE: DRIFT OK - upstream ends the condition here; we add Product Results Count block bail-out below
 		sorted_by_live_region.closest( '.wc-block-product-results-count' )
 	) {
 		return;
 	}
+	// CHANGE: END - Skip interactivity filters and the Product Results Count block
 
 	var text = sorted_by_live_region.innerHTML;
 	sorted_by_live_region.setAttribute( 'role', 'alert' );

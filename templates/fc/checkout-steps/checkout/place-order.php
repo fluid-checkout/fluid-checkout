@@ -11,7 +11,7 @@
  * the readme will list any important changes.
  *
  * @see     https://woocommerce.com/document/template-structure/
- * @package fluid-checkout
+ * @package WooCommerce\Templates
  * @version 5.0.2
  * @wc-version 11.4.0
  * @original plugins/woocommerce/templates/checkout/payment.php
