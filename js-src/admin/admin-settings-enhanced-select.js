@@ -238,6 +238,10 @@
 
 			instance = new TomSelect( field, fieldSettings );
 
+			// Tom Select moves the label to the combobox and leaves this select unnamed in the accessibility tree.
+			field.setAttribute( 'aria-hidden', 'true' );
+			field.setAttribute( 'tabindex', '-1' );
+
 			instance.hook( 'instead', 'positionDropdown', function() {
 				positionAdminSettingsDropdown( this );
 			} );

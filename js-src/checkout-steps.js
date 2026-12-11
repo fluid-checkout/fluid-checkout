@@ -60,6 +60,8 @@
 		isEditingClass: 'is-editing',
 		isLoadingClass: 'is-loading',
 		isCurrentClass: 'is-current',
+		ariaCurrentAttribute: 'aria-current',
+		ariaCurrentValue: 'step',
 		isCompleteClass: 'is-complete',
 		isHiddenClass: 'fc-hidden',
 		stepNextIncompleteClass: 'fc-checkout-step--next-step-incomplete',
@@ -412,6 +414,7 @@
 			progressBarItem.classList.add( _settings.isHiddenClass );
 			progressBarItem.classList.remove( _settings.isCurrentClass );
 			progressBarItem.classList.remove( _settings.isCompleteClass );
+			progressBarItem.removeAttribute( _settings.ariaCurrentAttribute );
 		}
 	}
 
@@ -462,7 +465,16 @@
 			stepIndex = isNaN( stepIndex ) ? -1 : stepIndex;
 
 			// Handle `current` status using toggle method
-			bar.classList.toggle( _settings.isCurrentClass, stepIndex == currentStepIndex );
+			var isCurrentStep = stepIndex == currentStepIndex;
+			bar.classList.toggle( _settings.isCurrentClass, isCurrentStep );
+
+			// Expose the current step to assistive technology
+			if ( isCurrentStep ) {
+				bar.setAttribute( _settings.ariaCurrentAttribute, _settings.ariaCurrentValue );
+			}
+			else {
+				bar.removeAttribute( _settings.ariaCurrentAttribute );
+			}
 
 			// Toggle `complete` state based on the step index
 			bar.classList.toggle( _settings.isCompleteClass, stepIndex < currentStepIndex );

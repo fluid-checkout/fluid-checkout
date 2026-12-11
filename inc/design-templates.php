@@ -425,14 +425,148 @@ class FluidCheckout_DesignTemplates extends FluidCheckout {
 			'--fluidcheckout--color--light-grey'        => '#323234',
 			'--fluidcheckout--color--lighter-grey'      => '#28282a',
 			'--fluidcheckout--color--white'             => '#000',
+			// 18.8:1, 12.6:1 and 11.5:1 on #000. Link is also 8.1:1 on the dark payment box (#28282a).
+			'--fluidcheckout--color--text'              => '#f2f2f2',
+			'--fluidcheckout--color--text-light'        => '#c8c8c8',
+			'--fluidcheckout--color--link'              => '#9ec1ff',
 
 			'--fluidcheckout--color--success'           => '#00cc66',
-			'--fluidcheckout--color--error'             => '#ec5b5b',
+			'--fluidcheckout--color--error'             => '#ff6b6b', // 5.3:1 on the dark error background #28282a, 7.6:1 on #000
 			'--fluidcheckout--color--alert'             => '#ff781f',
 			'--fluidcheckout--color--info'              => '#2184fd',
 
 			'--fluidcheckout--shadow-color--darker'     => 'rgba( 255, 255, 255, .30 )',
 			'--fluidcheckout--shadow-color--dark'       => 'rgba( 255, 255, 255, .15 )',
+		);
+	}
+
+	/**
+	 * Get the relative luminance of a hex color.
+	 *
+	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
+	 * @return  float|null      Luminance from 0 to 1, or null when the color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_relative_luminance( $color ) {
+		$channels = $this->get_hex_color_channels( $color );
+
+		// Bail if the color is not a hex value
+		if ( empty( $channels ) ) { return null; }
+
+		$luminance = 0;
+		$weights = array( 0.2126, 0.7152, 0.0722 );
+
+		// Add each channel's relative luminance
+		foreach ( $channels as $index => $channel ) {
+			$srgb = $channel / 255;
+			$linear = ( $srgb <= 0.04045 ) ? ( $srgb / 12.92 ) : pow( ( $srgb + 0.055 ) / 1.055, 2.4 );
+			$luminance += $weights[ $index ] * $linear;
+		}
+
+		return $luminance;
+	}
+
+	/**
+	 * Get the contrast ratio between two hex colors.
+	 *
+	 * @param   string  $foreground  Foreground hex color.
+	 * @param   string  $background  Background hex color.
+	 * @return  float                Contrast ratio, or 0 when either color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_color_contrast_ratio( $foreground, $background ) {
+		$foreground_luminance = $this->get_relative_luminance( $foreground );
+		$background_luminance = $this->get_relative_luminance( $background );
+
+		// Bail if either color is not a hex value
+		if ( null === $foreground_luminance || null === $background_luminance ) { return 0; }
+
+		$lighter = max( $foreground_luminance, $background_luminance );
+		$darker = min( $foreground_luminance, $background_luminance );
+
+		return ( $lighter + 0.05 ) / ( $darker + 0.05 );
+	}
+
+	/**
+	 * Get a field text color that stays readable on a hex field background.
+	 *
+	 * Uses `#1e212b` or `#f2f2f2` when one of them reaches 4.5:1. Otherwise uses `#000000` or `#ffffff`.
+	 * Non-hex values return an empty string.
+	 *
+	 * @param   string  $background_color  Field background.
+	 * @return  string                     A hex color, or an empty string.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_field_text_color_for_background( $background_color ) {
+		// Bail if the background is not a hex color we can measure
+		if ( empty( $this->get_hex_color_channels( $background_color ) ) ) { return ''; }
+
+		$preferred = $this->get_higher_contrast_color( array( '#1e212b', '#f2f2f2' ), $background_color );
+
+		// Keep the preferred pair when it already meets AA
+		if ( $preferred['ratio'] >= 4.5 ) { return $preferred['color']; }
+
+		$fallback = $this->get_higher_contrast_color( array( '#000000', '#ffffff' ), $background_color );
+
+		return $fallback['color'];
+	}
+
+	/**
+	 * Pick the color with the higher contrast against a background.
+	 *
+	 * @param   array   $colors      Hex colors to compare.
+	 * @param   string  $background  Background hex color.
+	 * @return  array                `color` and `ratio` for the winner. The first color wins a tie.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_higher_contrast_color( $colors, $background ) {
+		$chosen = array(
+			'color' => $colors[0],
+			'ratio' => $this->get_color_contrast_ratio( $colors[0], $background ),
+		);
+
+		// Keep the first color when the next ratio is not higher
+		foreach ( $colors as $color ) {
+			$ratio = $this->get_color_contrast_ratio( $color, $background );
+
+			if ( $ratio > $chosen['ratio'] ) {
+				$chosen = array(
+					'color' => $color,
+					'ratio' => $ratio,
+				);
+			}
+		}
+
+		return $chosen;
+	}
+
+	/**
+	 * Split a hex color into RGB channels.
+	 *
+	 * @param   string  $color  Hex color, with or without a leading #. 3 or 6 digits.
+	 * @return  array           Three channel values, or an empty array when the color is not hex.
+	 *
+	 * @since   5.0.2
+	 */
+	public function get_hex_color_channels( $color ) {
+		$color = strtolower( trim( (string) $color ) );
+
+		// Expand a 3 digit hex color
+		if ( preg_match( '/^#([0-9a-f]{3})$/', $color, $matches ) ) {
+			$color = '#' . $matches[1][0] . $matches[1][0] . $matches[1][1] . $matches[1][1] . $matches[1][2] . $matches[1][2];
+		}
+
+		// Bail if the color is not a 6 digit hex value
+		if ( ! preg_match( '/^#([0-9a-f]{6})$/', $color, $matches ) ) { return array(); }
+
+		return array(
+			hexdec( substr( $matches[1], 0, 2 ) ),
+			hexdec( substr( $matches[1], 2, 2 ) ),
+			hexdec( substr( $matches[1], 4, 2 ) ),
 		);
 	}
 

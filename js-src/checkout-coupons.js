@@ -42,6 +42,7 @@
 		addCouponButtonSelector:               '.fc-coupon-code__apply',
 		removeCouponButtonSelector:            '.woocommerce-remove-coupon',
 		errorMessageDismissButtonSelector:     '.fc-coupon-code-message-dismiss',
+		couponCodeToggleSelector:              '.expansible-section__toggle-plus',
 
 		appliedCouponCodeSelectorTemplate:     '.fc-coupon-codes__coupon.coupon-###COUPON_CODE###, tr.cart-discount.coupon-###COUPON_CODE###',
 
@@ -363,13 +364,79 @@
 	}
 
 	/**
+	 * Check whether an element is visible enough to receive focus.
+	 *
+	 * @param   {Element}  element  Element to test.
+	 *
+	 * @return  {Boolean}           True when the element is shown.
+	 */
+	var isElementVisible = function( element ) {
+		// Bail if the element is missing
+		if ( ! element ) { return false; }
+
+		return !! ( element.offsetWidth || element.offsetHeight || element.getClientRects().length );
+	};
+
+
+
+	/**
+	 * Choose where focus goes after a coupon message is dismissed.
+	 *
+	 * @param   {Element}  sectionWrapper  Coupon section that contained the message.
+	 *
+	 * @return  {Element}                  Coupon field, its toggle, or undefined.
+	 */
+	var getCouponDismissFocusTarget = function( sectionWrapper ) {
+		var scope = sectionWrapper || document;
+		var couponField = scope.querySelector( _settings.couponFieldSelector );
+		var toggle;
+
+		// Prefer the coupon field while it is still on screen
+		if ( couponField && isElementVisible( couponField ) ) { return couponField; }
+
+		toggle = scope.querySelector( _settings.couponCodeToggleSelector );
+
+		// Otherwise the control that reveals the field
+		if ( toggle ) { return toggle; }
+	};
+
+
+
+	/**
+	 * Move focus to the coupon field or its toggle after the message is removed.
+	 *
+	 * @param   {Element}  sectionWrapper  Coupon section that contained the message.
+	 */
+	var focusCouponFieldAfterDismiss = function( sectionWrapper ) {
+		var focusTarget = getCouponDismissFocusTarget( sectionWrapper );
+
+		// Bail if there is nowhere to put focus
+		if ( ! focusTarget ) { return; }
+
+		focusTarget.focus();
+
+		// Removing the focused dismiss link can send focus to the body after this handler
+		window.requestAnimationFrame( function() {
+			// Maybe focus again if the browser dropped focus on the page
+			if ( document.body === document.activeElement || document.documentElement === document.activeElement ) {
+				focusTarget.focus();
+			}
+		} );
+	};
+
+
+
+	/**
 	 * Process dismissing message for the coupon code associated with the dismiss button.
 	 *
 	 * @param   HTMLElement  dismissButton  The dismiss cart item button element.
 	 */
 	var processErrorMessageDismiss = function( dismissButton ) {
 		var couponCode = dismissButton.getAttribute( _settings.couponCodeAttribute );
+		var sectionWrapper = dismissButton.closest( _settings.sectionWrapperSelector );
+
 		dismissErrorMessage( couponCode );
+		focusCouponFieldAfterDismiss( sectionWrapper );
 	}
 
 

@@ -20,6 +20,7 @@
 @forward "checkout-content-area" hide $body-page-selector, $body-theme-selector, $order-review-selector with (
 	$body-page-selector: scope.$body-page-selector
 );
+@forward "color-scheme-text";
 @forward "checkout-page-title" hide $body-page-selector, $body-theme-selector, $order-review-selector with (
 	$body-page-selector: scope.$body-page-selector
 );

@@ -247,6 +247,7 @@ class FluidCheckout_ThemeCompat_DTThe7 extends FluidCheckout {
 				'--fluidcheckout--field--border-radius' => 'var(--the7-input-border-radius)',
 				'--fluidcheckout--field--font-size' => 'var(--the7-form-md-font)',
 				'--fluidcheckout--field--background-color' => 'var(--the7-input-bg-color)',
+				'--fluidcheckout--field--text-color' => 'var(--the7-input-color, #333)',
 				'--fluidcheckout--field--background-color--accent' => '#222',
 
 				// Checkout validation styles

@@ -3339,6 +3339,9 @@ class FluidCheckout_Steps extends FluidCheckout {
 							$step_bar_classes[] = 'is-current';
 						}
 
+						// Expose the current visible step to assistive technology
+						$step_aria_current_attr = ( $step_is_visible && $step_index == $current_step_index ) ? ' aria-current="step"' : '';
+
 						// Convert classes to string for HTML attribute
 						$step_bar_class_str = implode( ' ', $step_bar_classes );
 
@@ -3372,7 +3375,7 @@ class FluidCheckout_Steps extends FluidCheckout {
 						// Get step number
 						$step_number = $step_index + 1; // Intentionally add 1 to the step index to get the step number, even though some steps might be hidden
 						?>
-						<span class="fc-progress-bar__step <?php echo esc_attr( $step_bar_class_str ); ?>" data-step-id="<?php echo esc_attr( $step_args[ 'step_id' ] ); ?>" data-step-index="<?php echo esc_attr( $step_index ); ?>" data-step-number="<?php echo esc_attr( $step_number ); ?>"<?php echo $step_visible_attr; // WPCS: XSS ok. ?>><?php echo esc_html( $step_title ); ?></span>
+						<span class="fc-progress-bar__step <?php echo esc_attr( $step_bar_class_str ); ?>" data-step-id="<?php echo esc_attr( $step_args[ 'step_id' ] ); ?>" data-step-index="<?php echo esc_attr( $step_index ); ?>" data-step-number="<?php echo esc_attr( $step_number ); ?>"<?php echo $step_visible_attr; // WPCS: XSS ok. ?><?php echo $step_aria_current_attr; // WPCS: XSS ok. ?>><?php echo esc_html( $step_title ); ?></span>
 					<?php
 					endforeach;
 					?>

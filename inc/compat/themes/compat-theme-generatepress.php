@@ -48,16 +48,33 @@ class FluidCheckout_ThemeCompat_GeneratePress extends FluidCheckout {
 			$background_color = $theme_settings['form_background_color'];
 		}
 
+		// Prefer the theme text color. GeneratePress 3 stores this as var(--contrast).
+		if ( ! empty( $theme_settings['form_text_color'] ) ) {
+			$field_text_color = $theme_settings['form_text_color'];
+		}
+		// Otherwise choose a readable color when the background is hex
+		else {
+			$field_text_color = FluidCheckout_DesignTemplates::instance()->get_field_text_color_for_background( $background_color );
+
+			// Non-hex backgrounds, such as var(--base-2) or rgba(), use the theme contrast color
+			if ( '' === $field_text_color ) {
+				$field_text_color = 'var(--contrast, #1e212b)';
+			}
+		}
+
 		// Add CSS variables
+		$root_variables = array(
+			// Form field styles
+			'--fluidcheckout--field--height' => '46.64px',
+			'--fluidcheckout--field--padding-left' => '15px',
+			'--fluidcheckout--field--border-color' => $border_color,
+			'--fluidcheckout--field--background-color' => $background_color,
+			'--fluidcheckout--field--text-color' => $field_text_color,
+			'--fluidcheckout--field--background-color--accent' => 'var(--accent)',
+		);
+
 		$new_css_variables = array(
-			':root' => array(
-				// Form field styles
-				'--fluidcheckout--field--height' => '46.64px',
-				'--fluidcheckout--field--padding-left' => '15px',
-				'--fluidcheckout--field--border-color' => $border_color,
-				'--fluidcheckout--field--background-color' => $background_color,
-				'--fluidcheckout--field--background-color--accent' => 'var(--accent)',
-			),
+			':root' => $root_variables,
 		);
 
 		return FluidCheckout_DesignTemplates::instance()->merge_css_variables( $css_variables, $new_css_variables );

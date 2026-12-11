@@ -117,11 +117,13 @@ $order-review-selector: null !default;
 
 
 
-.fc-login-form__title {
+.fc-login-form .fc-login-form__title,
+.fc-login-form h2.fc-login-form__title {
 	margin-top: $global-spacing;
 	margin-bottom: $global-spacing-small;
 	font-size: $font-size-medium;
 	font-weight: bold;
+	line-height: inherit;
 	text-align: center;
 }
 
@@ -129,6 +131,19 @@ $order-review-selector: null !default;
 
 .fc-login-form .woocommerce-form-login__submit {
 	margin-top: $global-spacing-small;
+}
+
+
+
+// WooCommerce core draws this control at 22px. 24px is the minimum target size.
+// The extra classes beat `.woocommerce form .show-password-input` without changing the icon.
+.woocommerce .fc-login-form form .show-password-input {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 24px;
+	min-height: 24px;
 }
 
 

@@ -155,6 +155,13 @@ body.woocommerce-checkout .fc-wrapper .fc-place-order .fc-place-order-button:dis
 
 
 div.place-order .woocommerce-terms-and-conditions-link,
+div.place-order .woocommerce-privacy-policy-link,
+div.place-order .woocommerce-privacy-policy-text a,
+div.place-order .woocommerce-terms-and-conditions-checkbox-text a {
+	text-decoration: underline;
+}
+
+div.place-order .woocommerce-terms-and-conditions-link,
 div.place-order .woocommerce-privacy-policy-link {
 	&:focus {
 		outline: $focus-outline-link !important; // Needed to override theme styles

@@ -685,7 +685,7 @@ $discount-section-border-radius:            $checkout-substep-border-radius !def
 // FORM FIELDS
 
 $checkout-field-description-padding:                  $global-spacing-tiny $global-spacing-extra-small !default;
-$checkout-field-description-color:                    $grey !default;
+$checkout-field-description-color:                    var( --fluidcheckout--color--text-light, #{$grey} ) !default;
 $checkout-field-description-background-color:         transparent !default;
 $checkout-field-description-font-size:                $font-size-extra-small !default;
 $checkout-field-description-font-size--large-screen:  $font-size-extra-small !default;
