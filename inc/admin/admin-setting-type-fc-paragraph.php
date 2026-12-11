@@ -32,6 +32,14 @@ class FluidCheckout_Admin_SettingType_Paragraph extends FluidCheckout {
 	 */
 	public function output_field( $value ) {
 		$renderer = FluidCheckout_Admin_Settings_Renderer::instance();
+
+		// Close any field row left open by a previous field
+		$renderer->close_open_field_row();
+
+		$field_classes = array_merge(
+			array( 'fc-settings-field', 'fc-settings-field--paragraph' ),
+			$renderer->get_field_container_classes( $value )
+		);
 		$allowed_html = wp_kses_allowed_html( 'post' );
 
 		// Allow settings-page navigation attributes on in-content links
@@ -41,7 +49,7 @@ class FluidCheckout_Admin_SettingType_Paragraph extends FluidCheckout {
 		$allowed_html[ 'a' ][ 'data-fc-settings-nav-link' ] = true;
 		$allowed_html[ 'a' ][ 'data-fc-settings-preview-keep-page' ] = true;
 		?>
-		<div class="fc-settings-field fc-settings-field--paragraph" <?php echo $renderer->get_custom_attributes_html( $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+		<div class="<?php echo esc_attr( implode( ' ', $field_classes ) ); ?>" <?php echo $renderer->get_custom_attributes_html( $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<p><?php echo wp_kses( $value[ 'desc' ], $allowed_html ); ?></p>
 		</div>
 		<?php
