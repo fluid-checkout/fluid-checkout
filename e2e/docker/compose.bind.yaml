@@ -1,0 +1,13 @@
+# Bind-mount override for a host whose Docker daemon can see the workspace (a laptop, or GitHub Actions).
+#   E2E_BIND_MOUNTS=1 docker compose --env-file .env -f compose.yaml -f compose.bind.yaml up -d
+# Mount the parent folders, not a single plugin. PRO's bundled/fluid-checkout -> ../../fluid-checkout
+# and plugins/woocommerce -> ../plugins-cache/woocommerce/<version> both need the parent.
+services:
+  wordpress:
+    volumes:
+      - ${PLUGINS_SRC:-./plugins-src}:/var/www/html/wp-content/plugins
+      - ${PLUGINS_CACHE_DIR:-./plugins-cache}:/var/www/html/wp-content/plugins-cache
+  cli:
+    volumes:
+      - ${PLUGINS_SRC:-./plugins-src}:/var/www/html/wp-content/plugins
+      - ${PLUGINS_CACHE_DIR:-./plugins-cache}:/var/www/html/wp-content/plugins-cache

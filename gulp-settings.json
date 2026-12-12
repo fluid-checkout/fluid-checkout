@@ -56,7 +56,13 @@
 			"js/**/*consumer*",
 			"js/**/*.test.js",
 			"tests",
-			"tests/**"
+			"tests/**",
+			".github/",
+			".github/**",
+			"e2e/",
+			"e2e/**",
+			"playwright.config.js",
+			"playwright.config.ts"
 		],
 		"excludeFrom": ".gitignore",
 		"pruneEmptyDirs": true
