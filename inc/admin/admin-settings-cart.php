@@ -258,6 +258,22 @@ class FluidCheckout_Settings_Cart {
 					),
 
 					array(
+						'title'             => __( 'Clear cart button', 'fluid-checkout' ),
+						'desc'              => __( 'Display a button to clear all cart items on the cart page', 'fluid-checkout' ),
+						'desc_tip'          => __( 'Removes all items using AJAX without reloading the page. Removed items can be restored with Undo all.', 'fluid-checkout' ),
+						'id'                => 'fc_pro_cart_clear_cart_button_enabled',
+						'default'           => FluidCheckout_Settings::instance()->get_option_default( 'fc_pro_cart_clear_cart_button_enabled' ),
+						'type'              => 'checkbox',
+						'custom_attributes' => array(
+							'data-conditional-id'    => 'fc_pro_enable_cart_page',
+							'data-conditional-value' => 'yes',
+						),
+						'autoload'          => false,
+						'disabled'          => true,
+						'requires'          => 'pro',
+					),
+
+					array(
 						'type' => 'sectionend',
 						'id'   => 'fc_pro_cart_elements_options',
 					),
