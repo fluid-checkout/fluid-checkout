@@ -411,7 +411,6 @@ Fluid Checkout Lite users can get help on our [support page](https://fluidchecko
 = Unreleased =
 
 * Added: Filter `fc_should_load_pro_features` to turn off PRO features for a request.
-* Added: Setting to show a Clear cart button on the cart page (PRO feature).
 * Improved: Compatibility with Oxygen 6. Load Breakdance compatibility when Oxygen runs the Breakdance engine, and fix layout and styles for themeless Oxygen cart and checkout pages.
 * Improved: Show the `not-allowed` cursor on links and buttons that do nothing in the live preview.
 * Improved: Keep the page content in place in the live preview when switching between pages with and without a scrollbar.

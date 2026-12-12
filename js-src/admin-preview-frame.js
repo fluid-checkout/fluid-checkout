@@ -47,7 +47,7 @@
 		inertActionSelector:          '.fc-place-order__custom-buttons, .fc-express-checkout, .checkout-button, .fc-cart-action__proceed-checkout, .add_to_cart_button, .single_add_to_cart_button, .wc-block-components-product-button__button',
 		frameContainerSelector:       'body :has( > iframe )',
 		paymentFieldsSelector:        '#payment',
-		cartActionSelector:           '.quantity, .fc-coupon-code__apply, [name="calc_shipping"]',
+		cartActionSelector:           '.quantity, .fc-coupon-code__apply, .fc-cart-action__clear-cart, [name="calc_shipping"]',
 		placeOrderActionSelector:     '#place_order, .fc-place-order-button',
 		quantityFieldSelector:        '.quantity input',
 		couponCodeFieldSelector:      'input[name="coupon_code"]',
