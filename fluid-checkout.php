@@ -5,7 +5,7 @@ Plugin URI: https://fluidcheckout.com/
 Description: The free one-page or multi-step checkout plugin for WooCommerce that helps more shoppers finish their order: easy for new buyers, faster for repeat orders.
 Text Domain: fluid-checkout
 Domain Path: /languages
-Version: 5.0.0
+Version: 5.0.1-alpha-7
 Author: Fluid Checkout
 Author URI: https://fluidcheckout.com/
 WC requires at least: 6.5
@@ -684,7 +684,16 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 				}
 			}
 
-			return false;
+			/**
+			 * Filter whether to load the admin preview for the current request.
+			 *
+			 * @since  5.0.0
+			 *
+			 * @param  bool  $should_load  Whether to load the admin preview.
+			 *
+			 * @return bool  Whether to load the admin preview.
+			 */
+			return true === apply_filters( 'fc_should_load_admin_preview', false );
 		}
 
 		/**
@@ -889,6 +898,9 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 		 * Declare compatibility with the WooCommerce features.
 		 */
 		public function declare_woocommerce_features_compatibility() {
+			// Bail if Lite is bundled inside PRO, which declares compatibility from its main plugin file
+			if ( class_exists( 'FluidCheckout_PRO_Bundled_Plugins', false ) && FluidCheckout_PRO_Bundled_Plugins::is_lite_loaded_from_bundled() ) { return; }
+
 			// Bail if class not available
 			if ( ! class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) { return; }
 
@@ -929,10 +941,31 @@ if ( ! class_exists( 'FluidCheckout' ) ) {
 		}
 
 		/**
-		 * Check if Fluid Checkout PRO is active on a single install or network wide.
+		 * Check if Fluid Checkout PRO is active on a single install or network wide, and loads its features for the current request.
 		 */
 		public function is_pro_activated() {
-			return $this->is_plugin_activated( 'fluid-checkout-pro/fluid-checkout-pro.php' );
+			// Bail if PRO is not active
+			if ( ! $this->is_plugin_activated( 'fluid-checkout-pro/fluid-checkout-pro.php' ) ) { return false; }
+
+			return $this->should_load_pro_features();
+		}
+
+		/**
+		 * Check whether the Fluid Checkout PRO features should load for the current request.
+		 *
+		 * @return  bool
+		 */
+		public function should_load_pro_features() {
+			/**
+			 * Filter whether to load the Fluid Checkout PRO features for the current request. Return `false` to run the request with the Lite features only.
+			 *
+			 * @since  5.1.0
+			 *
+			 * @param  bool  $should_load  Whether to load the PRO features.
+			 *
+			 * @return bool  Whether to load the PRO features.
+			 */
+			return false !== apply_filters( 'fc_should_load_pro_features', true );
 		}
 
 
